@@ -5,6 +5,7 @@ import {
   clamp,
   smooth,
   dockedFrame,
+  overviewFrame,
   mobileFrame,
   transitionAt,
   poseAt,
@@ -69,8 +70,8 @@ export function mountStory() {
     const smallHeight = parseFloat(getComputedStyle(stage).height);
     const enabled = motion.matches && font <= 18 && smallHeight >= (zoomed ? 560 : 650);
     story.classList.toggle('moving', enabled);
-    // On a narrow screen the trace sits behind the pinned handset.
-    const chartParent = enabled && mobile ? stage : chartSection;
+    // On phones the chart travels with the heading, above the glass.
+    const chartParent = enabled && mobile && !zoomed ? stage : chartSection;
     if (chart.parentElement !== chartParent) chartParent.append(chart);
     if (!enabled) {
       stops = [];
@@ -125,13 +126,15 @@ export function mountStory() {
         // Native fragment navigation rounds its destination to a CSS pixel.
         stop.at = dock && link ? Math.round(anchor) : anchor - height * 0.04;
         stop.x = story.clientWidth / 2;
-        const device =
-          dock ??
-          mobileFrame(
-            story.clientWidth,
-            height,
-            section.querySelector<HTMLElement>('.words')!.offsetHeight,
-          );
+        const device = dock
+          ? isChart
+            ? overviewFrame(dock, height)
+            : dock
+          : mobileFrame(
+              story.clientWidth,
+              height,
+              section.querySelector<HTMLElement>('.words')!.offsetHeight,
+            );
         stop.y = device.y;
         stop.width = device.width;
         stop.angles = [0, dock ? 0 : left ? 4 : -4, 0];
@@ -205,11 +208,14 @@ export function mountStory() {
     spending.style.opacity = String(weight('features'));
     balance.style.opacity = String(weight('balances'));
     light.style.opacity = String((0.65 + 0.35 * lift) * (1 - exit) * opacity);
+    const haloLift = closeup
+      ? 165 + 68 * (weight('features') + weight('balances') + weight('overview'))
+      : 0;
     light.style.transform =
       'translate3d(' +
       (x - yaw * 2) +
       'px,' +
-      (y + arc * 68 - (closeup ? scale * 165 : 0)) +
+      (y + arc * 68 - scale * haloLift) +
       'px,0) scale(' +
       (closeup ? scale * 0.66 : scale) +
       ') translate(-50%,-50%)';
@@ -258,6 +264,18 @@ export function mountStory() {
 
   function renderChart(scroll: number) {
     const distance = Math.max(-1, Math.min(1, (scroll - stops[overviewIndex].at) / height));
+    if (zoomed) {
+      title.style.transform = '';
+      // Open the chart outwards from payday as it rises over the rim.
+      // Then let it trail the copy briefly on the way to Ledger.
+      const closed = smooth((-distance - 0.015) / 0.15);
+      const parallax = distance < 0 ? 0.14 : 0.42;
+      chart.style.opacity = String(1 - closed - smooth((distance - 0.11) / 0.17));
+      chart.style.clipPath = `inset(-1rem ${closed * 74}% 0 ${closed * 26}%)`;
+      chart.style.transform = `translateY(${distance * height * parallax}px)`;
+      return;
+    }
+    chart.style.clipPath = '';
     if (!mobile) {
       const shift = smooth((-distance - 0.015) / 0.175);
       title.style.transform =

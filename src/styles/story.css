@@ -141,6 +141,9 @@
   }
 }
 @media (max-width: 42rem) {
+  .moving .scene.why {
+    min-height: 96svh;
+  }
   /* Normal document scrolling carries the copy above a single sticky device. */
   .moving .scene:not(.why) {
     scroll-margin-top: -2rem;
@@ -190,5 +193,21 @@
   }
   #overview .trace {
     display: none;
+  }
+  .moving #overview {
+    /* Leave room for the rising curve before Ledger enters. */
+    min-height: calc(var(--reading-room) + 16svh);
+  }
+  .moving #overview .wrap {
+    height: calc(var(--reading-room) - 4svh);
+  }
+  .moving #overview .trace {
+    display: block;
+    width: 100%;
+    height: 15svh;
+    top: calc(var(--reading-room) - 4svh);
+    color: var(--accent);
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 60%, #1cd98e22, transparent 72%);
   }
 }

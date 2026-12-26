@@ -65,15 +65,27 @@ test.describe('mobile handset close-ups', () => {
         const source = await link.evaluate((el) => (el as HTMLAnchorElement).href);
         const text = (await section.locator('.words').boundingBox())!;
         const phone = (await rig.boundingBox())!;
-        expect(phone).toEqual(initial);
-        expect(phone.width).toBeGreaterThan(width * 0.79);
+        const overview = (await section.getAttribute('id')) === 'overview';
+        if (overview) {
+          const chart = (await section.locator('.trace').boundingBox())!;
+          expect(chart.width).toBeCloseTo(width, 0);
+          expect(chart.y).toBeGreaterThan(text.y + text.height);
+          expect(chart.y + chart.height / 2).toBeLessThan(phone.y);
+          expect(phone.width).toBeLessThan(initial.width);
+          expect(phone.width).toBeGreaterThan(width * 0.62);
+          expect(phone.y).toBeGreaterThan(initial.y);
+          await expect(section.locator('.trace')).toHaveCSS('opacity', '1');
+        } else {
+          expect(phone).toEqual(initial);
+          expect(phone.width).toBeGreaterThan(width * 0.79);
+        }
         expect(phone.y).toBeGreaterThanOrEqual(height * 0.49);
         expect(phone.y).toBeGreaterThan(text.y + text.height);
         expect(phone.y + phone.height).toBeGreaterThan(height);
         const gap = phone.y - text.y - text.height;
         expect(text.y).toBeGreaterThan(19);
         expect(gap).toBeGreaterThan(23);
-        if (phone.y - text.height > 80) expect(text.y).toBeGreaterThan(gap * 1.5);
+        if (!overview && phone.y - text.height > 80) expect(text.y).toBeGreaterThan(gap * 1.5);
         // The veil must hide the next chapter even if its box is in the viewport.
         const visibleHeadings = await page.locator('.scene h2').evaluateAll((headings) =>
           headings
@@ -136,7 +148,7 @@ test.describe('mobile handset close-ups', () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('./');
     await page.evaluate(() => document.fonts.ready);
-    await page.locator('#balances').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+    await page.locator('#features').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
     await expect(page.locator('.rig.closeup')).toBeVisible();
     const rig = page.locator('.rig');
     const before = await rig.boundingBox();

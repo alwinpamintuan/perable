@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   dockedFrame,
   mobileFrame,
+  overviewFrame,
   transitionAt,
   poseAt,
   type Keyframe,
@@ -77,6 +78,26 @@ test('the tablet frame keeps the entire phone below the copy', () => {
     assert.ok(half * 2 <= 714 * 0.45);
     assert.ok(frame.y - half > copy + 714 * 0.09);
     assert.ok(frame.y + half <= 714 * 0.95);
+  }
+});
+
+test('only the mobile Overview pulls back and the phone stays anchored through both turns', () => {
+  const dock = dockedFrame(390, 844, 220);
+  const route = ['balances', 'overview', 'ledger'].map((id, i) => ({
+    ...stops[i],
+    id,
+    x: 195,
+    ...(id === 'overview' ? overviewFrame(dock, 844) : dock),
+  }));
+  const frame = (y: number) => poseAt(transitionAt(route, y, true), y, 0, 844, true, true);
+  assert.ok(frame(1000).scale < frame(0).scale);
+  assert.ok(frame(1000).screenTop > dock.top);
+  for (let y = 0; y <= 1000; y += 10) {
+    const enter = frame(y);
+    const leave = frame(2000 - y);
+    assert.ok(Math.abs(enter.screenTop - leave.screenTop) < 0.01);
+    assert.ok(enter.screenTop + enter.scale * 688 > 844);
+    assert.equal(enter.x, 195);
   }
 });
 

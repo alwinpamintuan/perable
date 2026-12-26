@@ -15,6 +15,7 @@ const { id, image, alt, label, reverse } = Astro.props;
   {id === 'overview' && <Trend />}
   <div class="wrap">
     <div class="words">
+      <slot name="lead" />
       <h2>
         <slot name="title" />
       </h2>

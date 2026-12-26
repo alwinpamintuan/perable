@@ -28,7 +28,7 @@ export function mobileFrame(width: number, height: number, copyHeight: number) {
   return { width: deviceHeight / aspect, y: top + deviceHeight / 2 };
 }
 
-/** One camera position for the entire phone story. Leave enough screen
+/** Base camera position for the close-ups. Leave enough screen
  * below the copy for both shared balances, even on shorter displays. */
 export function dockedFrame(width: number, height: number, tallestCopy: number) {
   const maxWidth = Math.min(width * 0.9, 420);
@@ -36,6 +36,14 @@ export function dockedFrame(width: number, height: number, tallestCopy: number) 
   const visible = height - top;
   const deviceWidth = Math.min(maxWidth, visible / 1.06);
   return { top, width: deviceWidth, y: top + (deviceWidth * aspect) / 2 };
+}
+
+/** Widen the shot for the monthly chart, keeping the same bottom crop
+ * and the net worth curve inside the remaining glass. */
+export function overviewFrame(dock: ReturnType<typeof dockedFrame>, height: number) {
+  const width = dock.width * 0.79;
+  const top = dock.top + (height - dock.top) * 0.2;
+  return { width, y: top + (width * aspect) / 2 };
 }
 
 /** Resolve any native scroll offset directly, including reverse scroll and anchor jumps. */

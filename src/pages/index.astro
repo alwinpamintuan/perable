@@ -28,12 +28,23 @@ import forecast from '../assets/screens/forecast.png';
       label="split purchase"
       alt="The ₱900 payment split equally between you, Sam and Alex."
     >
+      <Fragment slot="lead">
+        <div class="lunch-slip" aria-hidden="true">
+          <span>Lunch for three</span>
+          <span>₱900.00</span>
+        </div>
+      </Fragment>
       <Fragment slot="title">
         You paid ₱900.
         <br />
         You spent <span>₱300.</span>
       </Fragment>
-      Lunch for three, split evenly. Perable counts just your share as spending.
+      <span class="wide-copy">
+        Lunch for three, split evenly. Perable counts just your share as spending.
+      </span>
+      <span class="small-copy">
+        You split lunch three ways. Only your share counts as spending.
+      </span>
     </Chapter>
     <Chapter
       id="balances"
@@ -42,19 +53,35 @@ import forecast from '../assets/screens/forecast.png';
       alt="Owed to me ₱600. Sam and Alex each owe ₱300."
     >
       <Fragment slot="title">
-        What about the other <span>₱600?</span>
+        <span class="wide-copy">
+          What about the other <span class="owed">₱600?</span>
+        </span>
+        <span class="small-copy">
+          Where did the other <span class="owed">₱600</span> go?
+        </span>
       </Fragment>
-      Sam and Alex each owe you ₱300. Perable keeps track. When they pay you back, your income stays
-      the same.
+      Sam and Alex each owe you ₱300. <span class="wide-copy">Perable keeps track. </span>When they
+      pay you back, your income stays the same.
     </Chapter>
     <Chapter
       id="overview"
       image={overview}
       label="Overview"
-      alt="December net worth, income, spending and the next payment in Manila, a fictional book."
+      alt="In the fictional Manila book, net worth rises with ₱38,500 in 13th month pay on December 6 and ₱19,500 in midmonth pay on December 15."
     >
-      <Fragment slot="title">See the whole month.</Fragment>
-      Compare spending, check upcoming bills, and trace a total back to the purchases behind it.
+      <p slot="lead" class="small-copy month-lead">
+        One lunch is easy to remember.
+      </p>
+      <Fragment slot="title">
+        <span class="wide-copy">See the whole month.</span>
+        <span class="small-copy">
+          What about an <span class="month">entire month?</span>
+        </span>
+      </Fragment>
+      <span class="wide-copy">
+        Compare spending, check upcoming bills, and trace a total back to the purchases behind it.
+      </span>
+      <span class="small-copy">See how each payday and purchase shapes your net worth.</span>
     </Chapter>
     <Chapter
       id="ledger"
@@ -142,11 +169,65 @@ import forecast from '../assets/screens/forecast.png';
       filter: none;
     }
   }
-  .story :global(#features) span {
+  .story :global(#features h2) span {
     color: var(--coral);
   }
-  .story :global(#balances) span {
+  .owed {
     color: var(--income);
+  }
+  .small-copy,
+  .lunch-slip {
+    display: none;
+  }
+  @media (max-width: 42rem) {
+    .wide-copy {
+      display: none;
+    }
+    .small-copy {
+      display: inline;
+    }
+    .month-lead {
+      display: block;
+      margin-bottom: 0.75rem;
+      color: var(--quiet);
+    }
+    .month {
+      display: block;
+      color: var(--accent);
+    }
+    .owed {
+      white-space: nowrap;
+    }
+  }
+  @media (max-width: 42rem) and (min-height: 40rem) {
+    .lunch-slip {
+      display: flex;
+      align-items: center;
+      gap: 0.6em;
+      width: min(17rem, 90%);
+      margin: 0 auto clamp(1.5rem, 4svh, 2.25rem);
+      padding: 1.1em 1.25em;
+      font:
+        600 0.875rem/1.2 'Courier New',
+        monospace;
+      letter-spacing: -0.04em;
+      color: #231f1b;
+      background: linear-gradient(100deg, #cbc5bd, #fffaf3 26%, #e2dcd4 78%, #f7f2eb);
+      mask:
+        conic-gradient(from 135deg at top, black 90deg, transparent 0) top / 7px 4px repeat-x,
+        linear-gradient(black, black) center / 100% calc(100% - 7px) no-repeat,
+        conic-gradient(from -45deg at bottom, black 90deg, transparent 0) bottom / 7px 4px repeat-x;
+      rotate: -4deg;
+    }
+    .lunch-slip::before {
+      content: '';
+      order: 1;
+      flex: 1;
+      border-bottom: 1px dashed;
+    }
+    .lunch-slip span:last-child {
+      order: 2;
+    }
   }
   .closing,
   .availability {
