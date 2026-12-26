@@ -1,0 +1,179 @@
+@font-face {
+  font-family: Inter;
+  src: url('@fontsource-variable/inter/files/inter-latin-standard-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url('@fontsource-variable/inter/files/inter-extra-standard-normal.woff2') format('woff2');
+  unicode-range: U+20B1;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fraunces;
+  src: url('@fontsource-variable/fraunces/files/fraunces-latin-standard-italic.woff2')
+    format('woff2');
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fraunces;
+  src: url('@fontsource-variable/fraunces/files/fraunces-latin-ext-standard-italic.woff2')
+    format('woff2');
+  font-style: italic;
+  font-weight: 100 900;
+  unicode-range: U+0100-024F, U+1E00-1EFF;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fraunces;
+  src: url('@fontsource-variable/fraunces/files/fraunces-vietnamese-standard-italic.woff2')
+    format('woff2');
+  font-style: italic;
+  font-weight: 100 900;
+  unicode-range: U+1EA0-1EF9;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --ink: #070708;
+  --text: #fafafa;
+  --quiet: #bdbdc4;
+  --coral: #ff9d95;
+  --income: #9aceff;
+  --mint: #8edcbd;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --space: clamp(5.5rem, 11vw, 11rem);
+  font-family: Inter, system-ui, sans-serif;
+  color: var(--text);
+  background: var(--ink);
+  scroll-padding-top: 2rem;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+body {
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: anywhere;
+}
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 5px;
+}
+::selection {
+  background: #bedfff;
+  color: #070708;
+}
+.skip {
+  position: fixed;
+  left: 1rem;
+  top: -10rem;
+  z-index: 10;
+  padding: 0.9rem;
+  background: var(--ink);
+}
+.skip:focus {
+  top: 1rem;
+}
+.wrap {
+  width: min(88%, 86rem);
+  margin-inline: auto;
+}
+h1,
+h2,
+h3 {
+  font-weight: 650;
+  text-wrap: balance;
+  letter-spacing: -0.042em;
+  line-height: 1.09;
+}
+h2 {
+  font-size: clamp(2.25rem, 4.25vw, 4.25rem);
+}
+h3 {
+  font-size: clamp(1.9rem, 3.3vw, 3.25rem);
+}
+em {
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 565;
+  font-variation-settings: 'opsz' 14;
+  font-style: italic;
+}
+p {
+  text-wrap: pretty;
+  font-weight: 420;
+  color: var(--quiet);
+  font-size: clamp(1.05rem, 1.47vw, 1.38rem);
+  line-height: 1.48;
+  letter-spacing: -0.016em;
+}
+.eyebrow {
+  font-size: clamp(0.94rem, 1.27vw, 1.2rem);
+  font-weight: 550;
+  margin-bottom: 0.85rem;
+}
+.glass {
+  border: 1px solid #ffffff24;
+  background: linear-gradient(155deg, #ffffff16, transparent 58%), #1c1c20d9;
+  box-shadow:
+    inset 0 1px 1px #ffffff40,
+    inset 0 -1px 1px #ffffff13,
+    0 5px 18px #0003;
+  backdrop-filter: blur(24px);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass {
+    backdrop-filter: none;
+    background: #252527;
+    border-color: #909098;
+  }
+}
+@media (max-width: 42rem) {
+  .wrap {
+    width: 90%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  .glass:active:is(button),
+  .action:active {
+    transform: scale(0.975);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation: none !important;
+  }
+}

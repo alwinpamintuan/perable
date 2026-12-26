@@ -1,0 +1,117 @@
+---
+import { brand } from '../data/brand';
+---
+
+<section id="why" class="scene why" data-scene="why">
+  <div class="wrap">
+    <div class="words">
+      <h2 class="eyebrow">
+        Why <img src={brand.wordmark} alt="Perable" width="476" height="108" />?
+      </h2>
+      <p>
+        <em>Pera.</em> Filipino for money.
+      </p>
+      <p>
+        <em>Parable.</em> A story with a lesson.
+      </p>
+      <p class="name">
+        <strong style={{ '--wordmark': `url("${brand.wordmark}")` }}>
+          <img src={brand.wordmark} alt="Perable" width="476" height="108" />
+        </strong>{' '}
+        See the patterns in your spending. Discover what your money is telling you.
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  :global(.story:not(.moving)) .why .wrap {
+    display: block;
+    text-align: center;
+  }
+  :global(.story:not(.moving)) .why .words {
+    margin-inline: auto;
+  }
+  .why h2 {
+    color: var(--text);
+    margin-bottom: 2.2rem;
+    font-weight: 550;
+  }
+  .why h2 img {
+    display: inline;
+    width: 4.45em;
+    height: auto;
+    margin-inline: 0.1em 0.06em;
+    vertical-align: -0.13em;
+  }
+  .why img {
+    filter: invert(1);
+  }
+  @media (forced-colors: active) and (prefers-color-scheme: light) {
+    .why img {
+      filter: none;
+    }
+  }
+  .why p {
+    margin-top: 1.6rem;
+  }
+  .why em,
+  .why strong {
+    display: block;
+    font-size: clamp(3.3rem, 5.8vw, 5.7rem);
+    line-height: 1.14;
+    color: var(--text);
+    letter-spacing: -0.042em;
+    margin-bottom: 0.18em;
+  }
+  .why .name {
+    margin-top: 2.6rem;
+  }
+  .why strong {
+    width: 4.45em;
+    max-width: 100%;
+    margin-bottom: 0.32em;
+  }
+  .why strong img {
+    width: 100%;
+    height: auto;
+  }
+  :global(.story:not(.moving)) .why strong {
+    margin-inline: auto;
+  }
+  @supports (mask-image: linear-gradient(black, black)) {
+    .why strong {
+      background: var(--mint);
+      mask: var(--wordmark) center / contain no-repeat;
+    }
+    .why strong img {
+      opacity: 0;
+    }
+    @media (forced-colors: active) {
+      .why strong {
+        forced-color-adjust: none;
+        background: CanvasText;
+      }
+    }
+  }
+
+  @media (max-width: 50rem) {
+    .why h2 {
+      margin: 0;
+    }
+    .why p {
+      margin-top: min(1.4svh, 1rem);
+    }
+    .why em,
+    .why strong {
+      font-size: clamp(1.9rem, min(9vw, 4.65svh), 3rem);
+      margin: 0;
+    }
+    .why .name {
+      margin-top: min(2.5svh, 1.4rem);
+    }
+    .why strong {
+      margin: 0 auto 0.22em;
+    }
+  }
+</style>

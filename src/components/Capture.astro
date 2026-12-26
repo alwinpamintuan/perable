@@ -1,0 +1,31 @@
+---
+interface Props {
+  image: ImageMetadata;
+  alt: string;
+}
+const { image, alt } = Astro.props;
+---
+
+<a class="still" href={image.src} tabindex="-1" aria-hidden="true" data-preview>
+  <img src={image.src} width={image.width} height={image.height} alt={alt} loading="lazy" />
+</a>
+
+<style>
+  .still {
+    justify-self: center;
+    width: min(100%, 21rem, 36svh);
+    border-radius: 12% / 5.5%;
+    padding: 7px;
+    background: #050506;
+    box-shadow:
+      0 0 0 1px #111,
+      0 0 0 2px #aaa,
+      0 25px 62px #000a;
+    cursor: zoom-in;
+    position: relative;
+  }
+  .still img {
+    border-radius: 10% / 4.7%;
+    height: auto;
+  }
+</style>

@@ -1,0 +1,61 @@
+# Perable
+
+[![Verify and deploy](https://github.com/alwinpamintuan/perable/actions/workflows/pages.yml/badge.svg)](https://github.com/alwinpamintuan/perable/actions/workflows/pages.yml)
+
+[Visit Perable](https://alwinpamintuan.github.io/perable/) | [Capture guide](CAPTURES.md)
+
+The Astro product site for Perable, a local-first finance tracker. The examples follow a shared ₱900 lunch from the receipt to each person's balance. All financial records are fictional.
+
+[![The Perable homepage, with the Android Overview and lunch receipt](public/share.jpg)](https://alwinpamintuan.github.io/perable/)
+
+## Run locally
+
+Use Node.js 24.22.3 (see [`.nvmrc`](.nvmrc)) and npm. The static site is self-contained. No API keys, backend, or app checkout are required.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the address Astro prints with the **/perable/** path. The development server uses the same project path as GitHub Pages.
+
+## Check a change
+
+Install Chromium once and again when Playwright changes. On Linux CI, include `--with-deps` for the browser's system libraries.
+
+```sh
+npx playwright install chromium --only-shell
+npm run verify
+```
+
+| Command             | Purpose                                                        |
+| ------------------- | -------------------------------------------------------------- |
+| `npm run format`    | Format Astro, TypeScript, styles, workflows, and Markdown.     |
+| `npm run check`     | Run Astro and TypeScript diagnostics.                          |
+| `npm run test:unit` | Check currency data and reversible phone transitions.          |
+| `npm run build`     | Generate the static site in `dist/`.                           |
+| `npm test`          | Test the most recent build in Chromium. Rebuild after editing. |
+| `npm run preview`   | Serve the production build locally.                            |
+
+The browser tests map the production URL to `dist/` and reject unexpected network requests. They cover keyboard and dialog behavior, responsive layouts, accessibility, reduced motion, currency rotation, and asset URLs. Set `SITE_BROWSER` to an existing compatible Chromium executable if needed.
+
+## Where to make changes
+
+- [Home page](src/pages/index.astro) composes the narrative. Each [chapter](src/components/Chapter.astro) pairs copy with an original Android screenshot. Follow the [capture guide](CAPTURES.md) when updating screens. Keep personal exports, real financial data, and release keys out of the repository.
+- [Currency data](src/data/currencies.ts) derives active tender names at build time from CLDR. The [headline](src/components/Headline.astro) starts with the browser locale's region, falling back to the peso. There is no geolocation, stored preference, or analytics script.
+- [Phone](src/components/Phone.astro) renders the handset in CSS 3D. [Motion](src/scripts/motion.ts) computes poses from scroll offsets. [Story](src/scripts/story.ts) measures the layout and updates transforms and opacity on demand. Preserve native scroll and the inline screenshots used without scripting or with reduced motion.
+- [Site layout](src/layouts/Site.astro) owns navigation and metadata. Astro handles imported asset URLs. Use [brand paths](src/data/brand.ts) for public assets. Update `public/share.jpg` at 1200 × 630 when the hero changes.
+
+## Deploy
+
+[GitHub Actions](.github/workflows/pages.yml) runs `npm run verify` for pull requests and pushes to `main`. Only a successful run on `main` uploads the tested `dist/` directory. A separate deployment job holds Pages write and OIDC permissions. No personal access token is required.
+
+Use **Actions → Verify and deploy → Run workflow** on `main` to republish. To roll back, revert the offending change on `main` and let the same checks run. Verify the [live page](https://alwinpamintuan.github.io/perable/) and the [share image](https://alwinpamintuan.github.io/perable/share.jpg) after deployment.
+
+Pages uses **GitHub Actions** as its source. If the repository moves, update [Astro's site and base](astro.config.mjs), the [browser test URL](playwright.config.ts), and these links together.
+
+## Maintenance
+
+Dependabot groups monthly npm and Actions updates. The npm overrides are scoped to SVGO's selector dependencies. Remove them when SVGO supports the patched versions directly. Recheck the SVGs and run `npm audit` and `npm run verify` after updating.
+
+The site serves Inter and Fraunces locally. Third-party notices ship with the site in [public](public/).

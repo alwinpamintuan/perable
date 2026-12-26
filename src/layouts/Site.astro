@@ -1,0 +1,149 @@
+---
+import '../styles/base.css';
+import { brand } from '../data/brand';
+
+const canonical = new URL(import.meta.env.BASE_URL, Astro.site);
+import inter from '@fontsource-variable/inter/files/inter-latin-standard-normal.woff2?url';
+import fraunces from '@fontsource-variable/fraunces/files/fraunces-latin-standard-italic.woff2?url';
+const title = 'Perable — Every peso tells a story.';
+const description =
+  'See spending patterns, split purchases, and track bills with Perable, a private offline money tracker for Android. No sign-up required.';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#070708" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="canonical" href={canonical.href} />
+    <meta property="og:url" content={canonical.href} />
+    <meta property="og:image" content={new URL(brand.share, canonical).href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Perable’s Android Overview and a lunch receipt for three."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href={brand.icon} type="image/svg+xml" />
+    {[inter, fraunces].map((href) => (
+      <link rel="preload" as="font" type="font/woff2" href={href} crossorigin />
+    ))}
+  </head>
+  <body id="top">
+    <a href="#features" class="skip">
+      Skip to features
+    </a>
+    <header class="wrap">
+      <a href="#top">
+        <img class="logo" src={brand.wordmark} width="160" height="36" alt="Perable home" />
+      </a>
+      <nav aria-label="Main" class="glass">
+        <a href="#why">Why Perable?</a>
+        <a href="#features">Features</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#platforms">Platforms</a>
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="wrap">
+      <img class="logo" src={brand.wordmark} alt="Perable" width="160" height="36" />
+      <a href="#top">Back to top ↑</a>
+    </footer>
+  </body>
+</html>
+
+<style>
+  header,
+  footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  header {
+    position: relative;
+    z-index: 5;
+    padding-top: clamp(1.1rem, 2.2vw, 2rem);
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .logo {
+    height: auto;
+    width: min(22vw, clamp(8.5rem, 12vw, 10.75rem));
+    filter: invert(1);
+  }
+  nav {
+    display: flex;
+    align-items: center;
+    padding: 4px 7px;
+    border-radius: 50px;
+  }
+  nav a,
+  footer a {
+    min-height: 44px;
+    display: grid;
+    place-items: center;
+    font-size: clamp(0.9rem, 1.18vw, 1.06rem);
+    font-weight: 545;
+  }
+  nav a {
+    padding: 0 clamp(0.9rem, 1.5vw, 1.5rem);
+    white-space: nowrap;
+    border-radius: 40px;
+    transition: background 0.18s ease;
+  }
+  @media (forced-colors: active) and (prefers-color-scheme: light) {
+    .logo {
+      filter: none;
+    }
+  }
+  @media (max-width: 65rem) {
+    nav a {
+      padding-inline: 1.6vw;
+      font-size: min(3.15vw, 0.9rem);
+    }
+  }
+  @media (hover: hover) {
+    nav a:hover {
+      background: #ffffff13;
+    }
+    footer a:hover {
+      text-decoration: underline;
+    }
+  }
+  footer {
+    padding-block: 2rem;
+    border-top: 1px solid #ffffff24;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  @media (max-width: 42rem) {
+    header .logo {
+      width: clamp(5rem, 24vw, 8rem);
+    }
+    nav {
+      padding: 0 0.25rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      border-radius: 1.4rem;
+    }
+    nav a {
+      font-size: clamp(0.76rem, 3.25vw, 0.94rem);
+      padding-inline: 1.7vw;
+    }
+    nav a[href='#features'] {
+      display: none;
+    }
+    footer .logo {
+      width: 7rem;
+    }
+  }
+</style>

@@ -1,0 +1,185 @@
+---
+import { brand } from '../data/brand';
+import '../styles/story.css';
+import WhyPerable from '../components/WhyPerable.astro';
+import Site from '../layouts/Site.astro';
+import Hero from '../components/Hero.astro';
+import Chapter from '../components/Chapter.astro';
+import Phone from '../components/Phone.astro';
+import overview from '../assets/screens/overview.png';
+import Lightbox from '../components/Lightbox.astro';
+import split from '../assets/screens/split.png';
+import people from '../assets/screens/people.png';
+import ledger from '../assets/screens/ledger.png';
+import accounts from '../assets/screens/accounts.png';
+import books from '../assets/screens/books.png';
+import hidden from '../assets/screens/hidden.png';
+import forecast from '../assets/screens/forecast.png';
+---
+
+<Site>
+  <div class="story">
+    <Phone />
+    <Hero />
+    <WhyPerable />
+    <Chapter
+      id="features"
+      kicker="Shared purchases"
+      image={split}
+      label="Split purchase"
+      alt="The ₱900 payment split equally between you, Sam and Alex."
+    >
+      <Fragment slot="title">
+        You paid ₱900.
+        <br />
+        You spent <span>₱300.</span>
+      </Fragment>
+      Lunch for three, split evenly. Perable counts just your share as spending.
+    </Chapter>
+    <Chapter
+      id="balances"
+      kicker="Shared balances"
+      image={people}
+      label="Shared balances"
+      alt="Owed to me ₱600. Sam and Alex each owe ₱300."
+    >
+      <Fragment slot="title">
+        What about the other <span>₱600?</span>
+      </Fragment>
+      Sam and Alex each owe you ₱300. Perable keeps track. When they pay you back, your income stays
+      the same.
+    </Chapter>
+    <Chapter
+      id="overview"
+      kicker="Overview"
+      image={overview}
+      label="Overview"
+      alt="December net worth, income, spending and the next payment in Manila, a fictional book."
+    >
+      <Fragment slot="title">See the whole month.</Fragment>
+      Compare spending, check upcoming bills, and trace a total back to the purchases behind it.
+    </Chapter>
+    <Chapter
+      id="ledger"
+      kicker="Ledger"
+      image={ledger}
+      label="Ledger"
+      reverse
+      alt="December Ledger with daily totals and individual purchases."
+    >
+      <Fragment slot="title">Find any purchase.</Fragment>
+      Search by account, category, or a word you remember. Open the original entry to make a
+      correction.
+    </Chapter>
+    <Chapter
+      id="accounts"
+      kicker="Accounts"
+      image={accounts}
+      label="Accounts"
+      alt="Accounts grouped by type with assets, liabilities and net worth."
+    >
+      <Fragment slot="title">Know what you own.</Fragment>
+      See your cash, savings, and card balances together. Perable subtracts what you owe to show
+      your net worth.
+    </Chapter>
+    <Chapter
+      id="bills"
+      kicker="Cash after bills"
+      image={forecast}
+      label="Bills and commitments"
+      alt="Estimated cash after bills on December 31, with ₱550 left to pay on a phone plan."
+    >
+      <Fragment slot="title">What’s left before payday?</Fragment>
+      Check upcoming payments and installments. See how much cash you’re likely to have left after
+      the bills you’ve recorded.
+    </Chapter>
+    <Chapter
+      id="books"
+      kicker="Books"
+      image={books}
+      label="Books"
+      reverse
+      alt="The Books switcher with a household book, a protected book and Studio."
+    >
+      <Fragment slot="title">Keep separate books.</Fragment>
+      Keep your personal spending apart from the household budget. Each book has its own accounts,
+      categories, and reports.
+    </Chapter>
+    <Chapter
+      id="privacy"
+      kicker="Privacy"
+      image={hidden}
+      label="Concealed Ledger"
+      reverse
+      alt="Ledger with all amounts hidden while categories and account names remain visible."
+    >
+      <Fragment slot="title">Your money stays yours.</Fragment>
+      Perable works offline without sign-up. Your books live on your device. Hide amounts in public,
+      protect individual books, and save encrypted backups yourself.
+    </Chapter>
+  </div>
+  <section class="wrap closing">
+    <img src={brand.symbol} alt="" width="72" height="72" />
+    <h2>
+      Every story has a lesson.
+      <br />
+      <em>What will yours teach you?</em>
+    </h2>
+  </section>
+  <section class="wrap availability" id="platforms">
+    <p class="eyebrow">Platforms</p>
+    <h2>Starting with Android.</h2>
+    <p>
+      Perable is in private beta on Android using fictional records. There’s no public download yet.
+      iOS and Web are planned.
+    </p>
+  </section>
+  <Lightbox />
+</Site>
+
+<style>
+  .story {
+    position: relative;
+    margin-top: calc(-54px - clamp(1.1rem, 2.2vw, 2rem));
+    overflow: clip;
+    isolation: isolate;
+  }
+  .closing img {
+    filter: invert(1);
+  }
+  @media (forced-colors: active) and (prefers-color-scheme: light) {
+    .closing img {
+      filter: none;
+    }
+  }
+  .story :global(#features) span {
+    color: var(--coral);
+  }
+  .story :global(#balances) span {
+    color: var(--income);
+  }
+  .closing,
+  .availability {
+    padding-block: var(--space);
+    text-align: center;
+  }
+  .closing img {
+    margin: 0 auto 2rem;
+  }
+  .closing h2 {
+    font-size: clamp(2rem, 5.6vw, 5.6rem);
+  }
+  .availability {
+    border-top: 1px solid #ffffff24;
+    padding-block: calc(var(--space) * 0.7);
+  }
+  .availability h2 + p {
+    margin: 1.2rem auto 0;
+    max-width: 45ch;
+  }
+  @media (max-width: 50rem) {
+    .story {
+      margin-top: 0;
+    }
+  }
+</style>

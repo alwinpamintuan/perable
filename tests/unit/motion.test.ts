@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { transitionAt, poseAt, type Keyframe } from '../../src/scripts/motion.ts';
+
+const stops: Keyframe[] = ['hero', 'why', 'overview', 'ledger', 'privacy'].map((id, i) => ({
+  id,
+  at: i * 1000,
+  x: i % 2 ? 250 : 750,
+  y: 500,
+  width: 320,
+  angles: [0, 0, 0],
+}));
+
+const pose = (scroll: number, mobile = false) =>
+  poseAt(transitionAt(stops, scroll, mobile), scroll, 0, 1000, mobile);
+
+test('large jumps are reversible and the exact boundary uses the incoming screen', () => {
+  for (const i of [0, 3, 1, 4, 2, 0]) {
+    const stop = stops[i];
+    assert.equal(transitionAt(stops, stop.at, false).from, stop);
+    const frame = pose(stop.at);
+    assert.equal(frame.x, stop.x);
+    assert.equal(frame.y, stop.y);
+    assert.equal(frame.blend, 0);
+  }
+});
+
+test('a centered desktop chart keeps moving after the regular turn ends', () => {
+  assert.equal(transitionAt(stops, 1900, false).restingAt, undefined);
+  assert.ok(pose(1900).y > 500);
+  assert.equal(transitionAt(stops, 1900, true).restingAt, stops[2]);
+  assert.equal(pose(1900, true).y, 500);
+});
+
+test('only constant poses may skip a frame', () => {
+  for (const mobile of [true, false]) {
+    for (let scroll = 0; scroll < 5000; scroll += 10) {
+      const { restingAt, from } = transitionAt(stops, scroll, mobile);
+      const next = transitionAt(stops, scroll + 10, mobile);
+      if (restingAt && restingAt === next.restingAt && from === next.from) {
+        assert.deepEqual(pose(scroll, mobile), pose(scroll + 10, mobile));
+      }
+    }
+  }
+  assert.equal(pose(5000).scale, 0.75);
+});

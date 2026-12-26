@@ -1,0 +1,69 @@
+---
+import Capture from './Capture.astro';
+import Trend from './Trend.astro';
+interface Props {
+  id: string;
+  kicker: string;
+  image: ImageMetadata;
+  alt: string;
+  label: string;
+  reverse?: boolean;
+}
+const { id, kicker, image, alt, label, reverse } = Astro.props;
+---
+
+<section class:list={['scene', { reverse }]} id={id} data-scene={id}>
+  {id === 'overview' && <Trend />}
+  <div class="wrap">
+    <div class="words">
+      <p class="eyebrow">{kicker}</p>
+      <h2>
+        <slot name="title" />
+      </h2>
+      <p class="summary">
+        <slot />
+      </p>
+      <a href={image.src} data-capture={label} data-alt={alt} aria-label={'View screen — ' + label}>
+        View screen
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          aria-hidden="true"
+        >
+          <path d="M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4" />
+        </svg>
+      </a>
+    </div>
+    <Capture image={image} alt={alt} />
+  </div>
+</section>
+
+<style>
+  .summary {
+    margin-top: 1.2rem;
+  }
+  .words a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 44px;
+    margin-top: 1rem;
+    font-weight: 540;
+  }
+  .words a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+  }
+  @media (max-width: 50rem) {
+    .summary {
+      margin-top: 0.8rem;
+    }
+    .words a {
+      margin-top: 0.4rem;
+    }
+  }
+</style>

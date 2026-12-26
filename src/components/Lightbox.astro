@@ -1,0 +1,80 @@
+<dialog aria-label="Android screenshot">
+  <figure>
+    <img alt="" />
+    <button type="button" class="glass" aria-label="Close screenshot">
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path d="M5 5l14 14M19 5 5 19" />
+      </svg>
+    </button>
+  </figure>
+</dialog>
+<script>
+  const dialog = document.querySelector('dialog')!;
+  const full = dialog.querySelector('img')!;
+  for (const preview of document.querySelectorAll<HTMLElement>('[data-preview]')) {
+    preview.addEventListener('click', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      preview.closest('section')!.querySelector<HTMLElement>('[data-capture]')!.click();
+    });
+  }
+  if (typeof dialog.showModal === 'function') {
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-capture]')) {
+      link.addEventListener('click', (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        full.src = link.href;
+        full.alt = link.dataset.alt!;
+        dialog.setAttribute('aria-label', link.dataset.capture + ' on Android');
+        link.focus({ preventScroll: true });
+        dialog.showModal();
+      });
+    }
+    dialog.querySelector('button')!.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  }
+</script>
+<style>
+  :global(html:has(dialog[open])) {
+    overflow: hidden;
+  }
+  dialog {
+    background: none;
+    padding: 0;
+    max-width: 100%;
+    max-height: 100%;
+    border: none;
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.91);
+  }
+  figure {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+  }
+  button {
+    border-radius: 100%;
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-content: center;
+    margin: 5px;
+  }
+  img {
+    max-height: calc(100dvh - 6rem);
+    max-width: 96vw;
+    width: auto;
+    border-radius: 1.6rem;
+    border: 1px solid #ffffff30;
+  }
+</style>
