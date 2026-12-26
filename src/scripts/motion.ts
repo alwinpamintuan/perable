@@ -110,11 +110,12 @@ export function poseAt(
   const crossover = toCenter ? sweep * 0.09 : from.x !== to.x && index > 0 ? arc * 0.17 : 0;
   const scale =
     (mix(from.width, to.width, turn) / modelWidth) * (1 - exit * 0.25) * (1 - crossover);
-  const pitch = mix(from.angles[0], to.angles[0], turn);
-  const yaw =
-    mix(from.angles[1], to.angles[1], turn) +
-    arc * (docked ? 5 : mobile ? 9 : 18) * (index % 2 ? -1 : 1);
-  const roll = mix(from.angles[2], to.angles[2], turn);
+  // Pivot the handset inside the stationary dock. Present each screen
+  // face-on at rest and switch captures at the peak of the turn.
+  const swing = arc * (index % 2 ? -1 : 1);
+  const pitch = mix(from.angles[0], to.angles[0], turn) - (docked ? 7 * arc : 0);
+  const yaw = mix(from.angles[1], to.angles[1], turn) + swing * (docked ? 19 : mobile ? 9 : 18);
+  const roll = mix(from.angles[2], to.angles[2], turn) + (docked ? 2.5 * swing : 0);
   const blend = smooth((progress - 0.43) / 0.14);
   return {
     x,

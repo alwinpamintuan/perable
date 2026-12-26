@@ -189,6 +189,9 @@ const { image, alt = '', animated = false } = Astro.props;
   .glass-face img + img {
     opacity: 0;
   }
+  :global(.rig.turning) .glass-face img + img {
+    transition: opacity 120ms linear;
+  }
   .reflection {
     position: absolute;
     inset: -10% -80%;

@@ -192,10 +192,12 @@ export function mountStory() {
     if (mobile) veil.style.transform = 'translateY(' + (screenTop - height * 0.025) + 'px)';
     const closeup = zoomed && index > 0;
     rig.classList.toggle('closeup', closeup);
+    rig.classList.toggle('turning', closeup && arc > 0.01);
     light.classList.toggle('closeup', closeup);
     rotation.set(pitch * radians, yaw * radians, bank * radians);
     matrix.makeRotationFromEuler(rotation);
-    phone.style.transform = 'perspective(4200px) matrix3d(' + matrix.elements.join(',') + ')';
+    const depth = closeup ? -210 * arc : 0;
+    phone.style.transform = `perspective(4200px) translateZ(${depth}px) matrix3d(${matrix.elements.join(',')})`;
     reflection.style.transform = 'translateX(' + (-21 + yaw * 0.7) + '%)';
 
     // Crossfade pre-painted color layers instead of animating gradient stops.
@@ -223,7 +225,10 @@ export function mountStory() {
       back.style.translate = zoomed && to.id === 'books' ? '0 var(--book-offset)' : '';
       chapter = from;
     }
-    screens[1].style.opacity = String(index % 2 ? 1 - blend : blend);
+    // Let the mobile crossfade finish even if the user pauses halfway
+    // through a turn. The rotation itself always tracks the scroll position.
+    const screenBlend = closeup ? Math.round(blend) : blend;
+    screens[1].style.opacity = String(index % 2 ? 1 - screenBlend : screenBlend);
     active = opacity > 0.5 ? (blend < 0.5 ? from : to).link : null;
     rig.classList.toggle('inspect', !!active);
   }

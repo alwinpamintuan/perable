@@ -70,7 +70,10 @@ test.describe('mobile handset close-ups', () => {
         expect(phone.y).toBeGreaterThanOrEqual(height * 0.49);
         expect(phone.y).toBeGreaterThan(text.y + text.height);
         expect(phone.y + phone.height).toBeGreaterThan(height);
-        expect(Math.abs(text.y + text.height / 2 - phone.y / 2)).toBeLessThan(2);
+        const gap = phone.y - text.y - text.height;
+        expect(text.y).toBeGreaterThan(19);
+        expect(gap).toBeGreaterThan(23);
+        if (phone.y - text.height > 80) expect(text.y).toBeGreaterThan(gap * 1.5);
         // The veil must hide the next chapter even if its box is in the viewport.
         const visibleHeadings = await page.locator('.scene h2').evaluateAll((headings) =>
           headings
@@ -97,6 +100,36 @@ test.describe('mobile handset close-ups', () => {
       await expect(page.locator('#balances .still')).toBeVisible();
     });
   }
+
+  test('a paused or reversed turn resolves to one capture without moving the dock', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('./');
+    await page.evaluate(() => document.fonts.ready);
+    const rig = page.locator('.rig');
+    const overlay = rig.locator('.glass-face img').last();
+    const move = async (progress: number) => {
+      await page.locator('#features').evaluate(async (section, t) => {
+        const { top, height } = section.getBoundingClientRect();
+        scrollBy({ top: top + t * height, behavior: 'instant' });
+        await new Promise<void>((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done())),
+        );
+      }, progress);
+      return rig.locator('.handset').evaluate((el) => getComputedStyle(el).transform);
+    };
+    const resting = await move(0);
+    const dock = await rig.boundingBox();
+    const turn = await move(0.52);
+    expect(turn).not.toBe(resting);
+    await expect(overlay).toHaveCSS('opacity', '1');
+    expect(await rig.boundingBox()).toEqual(dock);
+    expect(await move(0.48)).not.toBe(resting);
+    await expect(overlay).toHaveCSS('opacity', '0');
+    expect(await move(0)).toBe(resting);
+  });
 
   test('wheel and touch gestures over the glass scroll the document freely', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

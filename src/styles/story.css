@@ -149,8 +149,14 @@
   .moving .scene:not(.why) .wrap,
   .moving #overview .wrap {
     padding: 0;
-    min-height: var(--reading-room);
-    justify-content: center;
+    /* Give more of the spare room to the top, keeping the link clear of the rim. */
+    display: grid;
+    height: var(--reading-room);
+    grid-template: minmax(20px, 2.5fr) auto minmax(24px, 1fr) / 100%;
+  }
+  .moving .scene:not(.why) .words {
+    grid-area: 2 / 1;
+    justify-self: center;
   }
   .moving .scene .words a {
     scroll-margin-block: 10svh 55svh;
