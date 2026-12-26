@@ -24,9 +24,8 @@ import forecast from '../assets/screens/forecast.png';
     <WhyPerable />
     <Chapter
       id="features"
-      kicker="Shared purchases"
       image={split}
-      label="Split purchase"
+      label="split purchase"
       alt="The ₱900 payment split equally between you, Sam and Alex."
     >
       <Fragment slot="title">
@@ -38,9 +37,8 @@ import forecast from '../assets/screens/forecast.png';
     </Chapter>
     <Chapter
       id="balances"
-      kicker="Shared balances"
       image={people}
-      label="Shared balances"
+      label="shared balances"
       alt="Owed to me ₱600. Sam and Alex each owe ₱300."
     >
       <Fragment slot="title">
@@ -51,7 +49,6 @@ import forecast from '../assets/screens/forecast.png';
     </Chapter>
     <Chapter
       id="overview"
-      kicker="Overview"
       image={overview}
       label="Overview"
       alt="December net worth, income, spending and the next payment in Manila, a fictional book."
@@ -61,7 +58,6 @@ import forecast from '../assets/screens/forecast.png';
     </Chapter>
     <Chapter
       id="ledger"
-      kicker="Ledger"
       image={ledger}
       label="Ledger"
       reverse
@@ -73,7 +69,6 @@ import forecast from '../assets/screens/forecast.png';
     </Chapter>
     <Chapter
       id="accounts"
-      kicker="Accounts"
       image={accounts}
       label="Accounts"
       alt="Accounts grouped by type with assets, liabilities and net worth."
@@ -84,9 +79,8 @@ import forecast from '../assets/screens/forecast.png';
     </Chapter>
     <Chapter
       id="bills"
-      kicker="Cash after bills"
       image={forecast}
-      label="Bills and commitments"
+      label="bills and commitments"
       alt="Estimated cash after bills on December 31, with ₱550 left to pay on a phone plan."
     >
       <Fragment slot="title">What’s left before payday?</Fragment>
@@ -95,7 +89,6 @@ import forecast from '../assets/screens/forecast.png';
     </Chapter>
     <Chapter
       id="books"
-      kicker="Books"
       image={books}
       label="Books"
       reverse
@@ -107,9 +100,8 @@ import forecast from '../assets/screens/forecast.png';
     </Chapter>
     <Chapter
       id="privacy"
-      kicker="Privacy"
       image={hidden}
-      label="Concealed Ledger"
+      label="concealed Ledger"
       reverse
       alt="Ledger with all amounts hidden while categories and account names remain visible."
     >
@@ -122,12 +114,10 @@ import forecast from '../assets/screens/forecast.png';
     <img src={brand.symbol} alt="" width="72" height="72" />
     <h2>
       Every story has a lesson.
-      <br />
       <em>What will yours teach you?</em>
     </h2>
   </section>
   <section class="wrap availability" id="platforms">
-    <p class="eyebrow">Platforms</p>
     <h2>Starting with Android.</h2>
     <p>
       Perable is in private beta on Android using fictional records. There’s no public download yet.
@@ -167,7 +157,11 @@ import forecast from '../assets/screens/forecast.png';
     margin: 0 auto 2rem;
   }
   .closing h2 {
-    font-size: clamp(2rem, 5.6vw, 5.6rem);
+    font-size: clamp(2rem, 5vw, 5rem);
+  }
+  .closing em {
+    display: block;
+    text-wrap: balance;
   }
   .availability {
     border-top: 1px solid #ffffff24;

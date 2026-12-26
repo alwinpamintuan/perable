@@ -5,7 +5,7 @@ import { brand } from '../data/brand';
 <section id="why" class="scene why" data-scene="why">
   <div class="wrap">
     <div class="words">
-      <h2 class="eyebrow">
+      <h2>
         Why <img src={brand.wordmark} alt="Perable" width="476" height="108" />?
       </h2>
       <p>
@@ -35,7 +35,9 @@ import { brand } from '../data/brand';
   .why h2 {
     color: var(--text);
     margin-bottom: 2.2rem;
-    font-weight: 550;
+    font-size: var(--body-size);
+    font-weight: var(--medium);
+    letter-spacing: -0.015em;
   }
   .why h2 img {
     display: inline;
@@ -53,15 +55,15 @@ import { brand } from '../data/brand';
     }
   }
   .why p {
-    margin-top: 1.6rem;
+    margin-top: clamp(1.75rem, 3.5svh, 3rem);
   }
   .why em,
   .why strong {
     display: block;
-    font-size: clamp(3.3rem, 5.8vw, 5.7rem);
+    font-size: clamp(3rem, 5.2vw, 5.5rem);
     line-height: 1.14;
     color: var(--text);
-    letter-spacing: -0.042em;
+    letter-spacing: -0.03em;
     margin-bottom: 0.18em;
   }
   .why .name {
@@ -97,21 +99,23 @@ import { brand } from '../data/brand';
 
   @media (max-width: 50rem) {
     .why h2 {
+      font-size: var(--control-size);
       margin: 0;
     }
     .why p {
-      margin-top: min(1.4svh, 1rem);
+      margin-top: clamp(0.75rem, 1.85svh, 1.5rem);
+      line-height: 1.4;
     }
     .why em,
     .why strong {
-      font-size: clamp(1.9rem, min(9vw, 4.65svh), 3rem);
+      font-size: clamp(1.9rem, min(10vw, 4.75svh), 3rem);
       margin: 0;
     }
     .why .name {
-      margin-top: min(2.5svh, 1.4rem);
+      margin-top: clamp(1rem, 2.75svh, 2rem);
     }
     .why strong {
-      margin: 0 auto 0.22em;
+      margin: 0 auto 0.32em;
     }
   }
 </style>

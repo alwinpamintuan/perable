@@ -44,3 +44,15 @@ test('only constant poses may skip a frame', () => {
   }
   assert.equal(pose(5000).scale, 0.75);
 });
+
+test('the phone stays in frame throughout the desktop Overview sweep', () => {
+  const route = [
+    { ...stops[0], id: 'balances', width: 347 },
+    { ...stops[1], id: 'overview', width: 264, y: 655 },
+  ];
+  for (let scroll = 0; scroll <= 1000; scroll += 5) {
+    const frame = poseAt(transitionAt(route, scroll, false), scroll, 0, 1000, false);
+    assert.ok(frame.screenTop > 0);
+    assert.ok(frame.screenTop + frame.scale * 688 < 1000);
+  }
+});

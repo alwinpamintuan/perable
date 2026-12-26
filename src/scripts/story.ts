@@ -1,7 +1,7 @@
 import { Euler } from 'three/src/math/Euler.js';
 import { Matrix4 } from 'three/src/math/Matrix4.js';
 
-import { clamp, smooth, transitionAt, poseAt, type Keyframe } from './motion';
+import { clamp, smooth, mobileFrame, transitionAt, poseAt, type Keyframe } from './motion';
 
 type Stop = Keyframe & {
   link: HTMLAnchorElement | null;
@@ -40,7 +40,7 @@ export function mountStory() {
   let bottom = 0;
   let start = 0;
   let overviewIndex = 0;
-  let edge = 0;
+  let chartOffset = 0;
   let frame = 0;
   let lastScroll = -1;
   let lift = 0;
@@ -68,11 +68,12 @@ export function mountStory() {
     roll.style.transform = '';
     height = stage.offsetHeight;
     start = story.getBoundingClientRect().top + scrollY;
-    edge = story.clientWidth / 2 - Math.min(story.clientWidth * 0.44, font * 37) * 0.5;
+    // Start in the left column even on displays much wider than the story.
+    chartOffset = select('#overview .wrap').clientWidth * 0.24;
     bottom = story.getBoundingClientRect().bottom + scrollY - height;
     art = roll.getBoundingClientRect();
     const origin = art.top + scrollY;
-    const width = Math.min(348, height * 0.347, story.clientWidth * 0.295);
+    const width = Math.min(424, height * 0.347, story.clientWidth * 0.295);
     overviewIndex = chapters.indexOf(title.closest('section')!);
     stops = chapters.map((section) => {
       const id = section.dataset.scene!;
@@ -95,12 +96,13 @@ export function mountStory() {
       if (id === 'why') stop.angles = [0, -3, 0];
       if (id === 'balances' || id === 'bills') stop.angles = [-2, 7, -2];
       if (id === 'privacy') stop.angles = [0, 0, 0];
-      if (mobile) {
+      if (mobile && id !== 'hero') {
         const text = section.querySelector('.words')?.getBoundingClientRect();
-        stop.at = top - Math.max(12, (0.42 * height - (text?.height ?? 0)) / 2);
+        stop.at = top - height * 0.04;
         stop.x = story.clientWidth / 2;
-        stop.y = height * 0.705;
-        stop.width = Math.min(height * 0.225, story.clientWidth * 0.68);
+        const device = mobileFrame(story.clientWidth, height, text?.height ?? 0);
+        stop.y = device.y;
+        stop.width = device.width;
         stop.angles = [0, left ? 4 : -4, 0];
       }
       if (id === 'hero') {
@@ -144,6 +146,7 @@ export function mountStory() {
       x,
       y,
       scale,
+      screenTop,
       pitch,
       yaw,
       roll: bank,
@@ -153,6 +156,7 @@ export function mountStory() {
     } = poseAt(transition, scroll, start, height, mobile);
 
     rig.style.transform = `translate3d(${x}px,${y}px,0) scale(${scale}) translate(-50%,-50%)`;
+    if (mobile) veil.style.transform = 'translateY(' + (screenTop - height * 0.025) + 'px)';
     rotation.set(pitch * radians, yaw * radians, bank * radians);
     matrix.makeRotationFromEuler(rotation);
     phone.style.transform = 'perspective(4200px) matrix3d(' + matrix.elements.join(',') + ')';
@@ -200,8 +204,8 @@ export function mountStory() {
     veil.style.opacity = String(lift);
     why.forEach((line, n) => {
       const reveal = smooth((intro - 0.14 - n * 0.12) / 0.47);
-      line.style.opacity = String(0.25 + reveal * 0.75);
-      line.style.transform = 'translateY(' + (1 - reveal) * 35 + 'px)';
+      line.style.opacity = String(0.4 + reveal * 0.6);
+      line.style.transform = 'translateY(' + (1 - reveal) * 22 + 'px)';
     });
   }
 
@@ -210,7 +214,7 @@ export function mountStory() {
     if (!mobile) {
       const shift = smooth((-distance - 0.015) / 0.175);
       title.style.transform =
-        'translateX(' + -edge * shift * 0.86 + 'px) scale(' + (1 - shift * 0.24) + ')';
+        'translateX(' + -chartOffset * shift + 'px) scale(' + (1 - shift * 0.24) + ')';
     } else title.style.transform = '';
     chart.style.opacity = String(1 - smooth((Math.abs(distance) - 0.12) / 0.4));
     chart.style.transform =

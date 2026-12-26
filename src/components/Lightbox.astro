@@ -69,6 +69,7 @@
     display: grid;
     place-content: center;
     margin: 5px;
+    transition: transform 150ms var(--ease);
   }
   img {
     max-height: calc(100dvh - 6rem);
@@ -76,5 +77,22 @@
     width: auto;
     border-radius: 1.6rem;
     border: 1px solid #ffffff30;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] figure {
+      transition:
+        transform 240ms var(--ease),
+        opacity 180ms ease-out;
+      @starting-style {
+        transform: scale(0.96);
+        opacity: 0;
+      }
+    }
+    dialog[open]::backdrop {
+      transition: background-color 180ms ease-out;
+      @starting-style {
+        background-color: transparent;
+      }
+    }
   }
 </style>

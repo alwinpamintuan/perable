@@ -55,11 +55,11 @@ import { byRegion, units } from '../data/currencies';
     standby.textContent = order[index];
     fit(standby);
     if (!reduced.matches) {
-      const timing = { duration: 360, easing: 'cubic-bezier(.23,1,.32,1)' };
+      const timing = { duration: 300, easing: 'cubic-bezier(.23,1,.32,1)' };
       const shown = { opacity: 1, transform: 'translateY(0)', filter: 'blur(0)' };
-      const hidden = { opacity: 0, filter: 'blur(3px)' };
-      active.animate([shown, { ...hidden, transform: 'translateY(-16%)' }], timing);
-      standby.animate([{ ...hidden, transform: 'translateY(16%)' }, shown], timing);
+      const hidden = { opacity: 0, filter: 'blur(2px)' };
+      active.animate([shown, { ...hidden, transform: 'translateY(-11%)' }], timing);
+      standby.animate([{ ...hidden, transform: 'translateY(11%)' }, shown], timing);
     }
     active.style.opacity = '0';
     standby.style.opacity = '1';
@@ -91,15 +91,15 @@ import { byRegion, units } from '../data/currencies';
 <style>
   .headline {
     position: relative;
-    font-size: min(7.15vw, 7.1rem);
+    font-size: min(8.25cqw, 6rem);
     width: 5.65em;
     max-width: 100%;
   }
   h1 {
     font-size: 1em;
-    font-weight: 685;
+    font-weight: var(--heading);
     line-height: 1.05;
-    letter-spacing: -0.041em;
+    letter-spacing: -0.04em;
   }
   .first {
     display: flex;
@@ -120,8 +120,6 @@ import { byRegion, units } from '../data/currencies';
   em span {
     grid-area: 1/1;
     width: max-content;
-    letter-spacing: -0.045em;
-    font-weight: 575;
   }
   em::before {
     content: 'p';
@@ -141,7 +139,9 @@ import { byRegion, units } from '../data/currencies';
     top: 0.52em;
     right: 0;
     translate: 0 -50%;
-    transition: transform 0.15s var(--ease);
+    transition:
+      transform 150ms var(--ease),
+      background-color 180ms var(--ease);
   }
   button[hidden],
   .play,
@@ -151,18 +151,18 @@ import { byRegion, units } from '../data/currencies';
   .paused .play {
     display: block;
   }
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     button:hover {
       background-color: #3c3c41;
     }
   }
   @media (max-width: 50rem) {
     .headline {
-      font-size: min(15.75vw, 5rem);
+      font-size: min(15.25vw, clamp(3rem, 8svh, 5rem));
       margin-inline: auto;
     }
     h1 {
-      text-align: left;
+      text-align: center;
     }
   }
 </style>

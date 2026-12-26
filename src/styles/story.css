@@ -7,18 +7,18 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: center;
-  max-width: 74rem;
+  max-width: clamp(74rem, 116svh, 92rem);
 }
 .scene.reverse .words {
   grid-area: 1/2;
   justify-self: end;
 }
 .words {
-  max-width: 32rem;
+  max-width: 36rem;
   position: relative;
 }
 .scene h2 + p {
-  max-width: 36ch;
+  max-width: 35ch;
 }
 #overview .wrap {
   display: flex;
@@ -53,8 +53,11 @@
 .moving .reverse + .scene:not(.reverse) {
   margin-top: 20svh;
 }
-.story.moving {
-  padding-bottom: 32svh;
+/* Sticky containment ends before padding. Keep the exit inside the content box. */
+.story.moving::after {
+  content: '';
+  display: block;
+  height: 32svh;
 }
 .moving .scene .words {
   z-index: 3;
@@ -83,7 +86,7 @@
     text-align: center;
   }
   .scene h2 {
-    font-size: clamp(2.1rem, 9vw, 3rem);
+    font-size: clamp(1.875rem, 9vw, 3rem);
   }
   .scene h2 + p {
     margin-inline: auto;
@@ -91,6 +94,7 @@
   .moving .scene {
     padding: 0;
     min-height: 64svh;
+    scroll-margin-top: calc(4svh - 2rem);
     align-items: start;
   }
   .moving .scene .wrap,
@@ -101,9 +105,6 @@
     margin: 0;
     z-index: auto;
   }
-  .moving .scene {
-    scroll-margin-top: -1.25rem;
-  }
   .moving #overview .words {
     max-width: 100%;
   }
@@ -112,9 +113,6 @@
   }
   .moving .scene .words a {
     scroll-margin-block: 10svh 63svh;
-  }
-  .why h2.eyebrow {
-    font-size: 1.1rem;
   }
   .moving .hero {
     margin-bottom: max(-13svh, -27vw);
@@ -132,14 +130,14 @@
   .moving .stage .paper {
     z-index: 2;
   }
-  .story.moving {
-    padding-bottom: 50svh;
+  .story.moving::after {
+    height: 50svh;
   }
-  .moving .scene .words h2:not(.eyebrow) {
-    font-size: clamp(1.9rem, min(9vw, 4.45svh), 3rem);
+  .moving .scene:not(.why) h2 {
+    font-size: clamp(1.875rem, min(9vw, 4.6svh), 3rem);
   }
-  .moving .scene .words p {
-    font-size: clamp(1rem, 2.1svh, 1.08rem);
-    line-height: 1.36;
+  .scene .summary {
+    line-height: 1.45;
+    text-wrap: balance;
   }
 }

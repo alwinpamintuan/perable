@@ -85,6 +85,50 @@ test.describe('scroll-driven phone', () => {
     });
   }
 
+  for (const [width, height] of [
+    [350, 650],
+    [390, 844],
+    [768, 1024],
+    [1366, 768],
+    [3440, 1440],
+  ]) {
+    test('handset stays clear of copy and leaves with the story at ' + width, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto('./');
+      await page.evaluate(() => document.fonts.ready);
+      const device = page.locator('.rig');
+      await expect(device).toBeVisible();
+      const hero = await device.boundingBox();
+      expect(hero!.y).toBeLessThan(height * 0.7);
+      expect(hero!.y).toBeGreaterThan(0);
+      for (const scene of await page.locator('.scene').all()) {
+        const id = await scene.getAttribute('id');
+        await scene.evaluate(async (el) => {
+          el.scrollIntoView({ block: innerWidth <= 800 ? 'start' : 'center', behavior: 'instant' });
+          await new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          );
+        });
+        const phone = (await device.boundingBox())!;
+        const words = (await scene.locator('.words').boundingBox())!;
+        expect(phone.y + phone.height, id!).toBeLessThan(height);
+        expect(phone.y, id!).toBeGreaterThan(0);
+        if (width <= 800 || id === 'overview') {
+          expect(words.y + words.height, id!).toBeLessThan(phone.y - 8);
+        } else {
+          expect(words.x + words.width < phone.x || phone.x + phone.width < words.x, id!).toBe(
+            true,
+          );
+        }
+        if (width === 390 && id === 'features') expect(phone.height).toBeGreaterThan(height * 0.58);
+      }
+      await page.locator('.closing').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+      const end = (await page.locator('.story').boundingBox())!;
+      const last = (await device.boundingBox())!;
+      expect(last.y + last.height).toBeLessThan(end.y + end.height);
+    });
+  }
+
   test('the mobile name reveal clears the phone on a direct jump', async ({ page }) => {
     await page.setViewportSize({ width: 350, height: 650 });
     await page.goto('./#why');

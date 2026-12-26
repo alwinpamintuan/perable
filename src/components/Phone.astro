@@ -52,7 +52,6 @@ import overview from '../assets/screens/overview.png';
   .stage {
     display: none;
     height: 100svh;
-    margin-bottom: -100svh;
     position: sticky;
     top: 0;
     z-index: 2;
@@ -83,8 +82,8 @@ import overview from '../assets/screens/overview.png';
   @media (max-width: 50rem) {
     .veil {
       display: block;
-      inset: 42% 0 -15%;
-      background: linear-gradient(transparent, var(--ink) 5%);
+      inset: 0 0 -50%;
+      background: linear-gradient(transparent, var(--ink) 1.5svh);
     }
   }
   @media (forced-colors: active) and (max-width: 50rem) {

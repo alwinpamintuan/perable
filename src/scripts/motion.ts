@@ -18,6 +18,15 @@ export function smooth(value: number) {
 const turnStart = 0.18;
 const turnEnd = 0.82;
 const modelWidth = 320;
+const aspect = 688 / modelWidth;
+
+/** Reserve the copy, a gap above the device and clearance for mobile browser chrome. */
+export function mobileFrame(width: number, height: number, copyHeight: number) {
+  const top = Math.max(height * 0.34, copyHeight + height * 0.09);
+  const available = Math.max(0, height * 0.95 - top);
+  const deviceWidth = Math.min(available / aspect, width * 0.68, 320);
+  return { width: deviceWidth, y: top + available / 2 };
+}
 
 /** Resolve any native scroll offset directly, including reverse scroll and anchor jumps. */
 export function transitionAt<T extends Keyframe>(
@@ -56,20 +65,34 @@ export function poseAt(
   const exit = from === to ? smooth((scroll - from.at) / (height * 0.65)) : 0;
   const x = mix(from.x, to.x, travel);
   // Sweep under the Overview heading while it moves in from the left.
-  const dip = toCenter ? Math.sin(Math.PI * travel) * height * 0.215 : 0;
+  const sweep = toCenter ? Math.sin(Math.PI * travel) : 0;
+  const dip = sweep * height * 0.125;
   const y =
     mix(from.y, to.y, toCenter ? travel : turn) +
     Math.max(0, from.at - scroll) -
     Math.max(0, start - scroll) -
-    arc * 14 +
+    arc * (mobile ? 6 : 14) +
     dip;
-  const crossover = from.x !== to.x && index > 0 ? arc * 0.17 : 0;
+  // The chart crossing happens after the turn. Pull back during the dip
+  // so the bottom edge of the phone stays inside the viewport.
+  const crossover = toCenter ? sweep * 0.09 : from.x !== to.x && index > 0 ? arc * 0.17 : 0;
   const scale =
     (mix(from.width, to.width, turn) / modelWidth) * (1 - exit * 0.25) * (1 - crossover);
   const pitch = mix(from.angles[0], to.angles[0], turn);
   const yaw =
-    mix(from.angles[1], to.angles[1], turn) + arc * (mobile ? 12 : 22) * (index % 2 ? -1 : 1);
+    mix(from.angles[1], to.angles[1], turn) + arc * (mobile ? 9 : 18) * (index % 2 ? -1 : 1);
   const roll = mix(from.angles[2], to.angles[2], turn);
-  const blend = smooth((progress - 0.45) / 0.1);
-  return { x, y, scale, pitch, yaw, roll, blend, arc, exit };
+  const blend = smooth((progress - 0.43) / 0.14);
+  return {
+    x,
+    y,
+    scale,
+    pitch,
+    yaw,
+    roll,
+    blend,
+    arc,
+    exit,
+    screenTop: y - (scale * modelWidth * aspect) / 2,
+  };
 }

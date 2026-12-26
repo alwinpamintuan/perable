@@ -1,12 +1,15 @@
 import { expect, test } from './fixture';
 import { AxeBuilder } from '@axe-core/playwright';
-for (const width of [320, 390, 768, 820, 1024, 1440, 1920]) {
+for (const width of [320, 350, 390, 768, 820, 1024, 1440, 1920, 3440]) {
   test('responsive layout at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('./');
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator('h1')).toHaveAccessibleName('Every peso tells a story.');
     expect(await page.evaluate(() => document.body.scrollWidth)).toBe(width);
+    const logo = await page.locator('header .logo').boundingBox();
+    const menu = await page.locator('nav').boundingBox();
+    expect(logo!.y + logo!.height / 2).toBeCloseTo(menu!.y + menu!.height / 2, 0);
     await expect(page.locator('#currency')).toHaveText('peso');
     await expect(page.getByRole('button', { name: 'Resume currency rotation' })).toBeVisible();
     await page.getByRole('link', { name: 'Explore Perable' }).click();

@@ -14,21 +14,23 @@ import Headline from './Headline.astro';
         Discover the patterns in your spending, understand your habits, and make better decisions
         with every transaction.
       </p>
-      <a class="action" href="#why">
-        Explore Perable
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          width="24"
-          height="24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.25"
-        >
-          <path d="M12 2v19m-9-9 9 9 9-9" />
-        </svg>
-      </a>
-      <p class="availability">Android in private beta</p>
+      <div class="actions">
+        <a class="action" href="#why">
+          Explore Perable
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            width="24"
+            height="24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.25"
+          >
+            <path d="M12 2v19m-9-9 9 9 9-9" />
+          </svg>
+        </a>
+        <p class="availability">Android in private beta</p>
+      </div>
     </div>
     <figure>
       <Image
@@ -66,46 +68,53 @@ import Headline from './Headline.astro';
   .hero {
     overflow: clip;
   }
+  /* Overlap from the hero side so the sticky stage releases as a full
+     viewport at the end of the story, keeping the last phone intact. */
+  :global(.moving) .hero {
+    margin-top: -100svh;
+  }
   .wrap {
     position: relative;
-    min-height: min(68vw, 66.5rem);
+    container-type: inline-size;
+    min-height: min(82vw, 105svh, 86rem);
     display: grid;
     align-items: center;
   }
   .intro {
     position: relative;
     z-index: 1;
-    padding: clamp(8rem, 12vw, 12rem) 0 clamp(4rem, 8vw, 8rem);
+    padding: clamp(7rem, 15svh, 12rem) 0 clamp(4rem, 9svh, 8rem);
     width: 48%;
   }
   .lead {
-    font-weight: 595;
-    font-size: clamp(1.7rem, 2.75vw, 2.65rem);
-    letter-spacing: -0.045em;
+    font-size: clamp(1.375rem, 1rem + 1.25vw, 2.5rem);
+    font-weight: var(--semibold);
+    line-height: 1.2;
+    letter-spacing: -0.028em;
     color: var(--text);
-    margin-block: 1em 0.25em;
+    margin-block: clamp(1.5rem, 4svh, 3rem) 0.5em;
   }
   .copy {
-    max-width: 32ch;
-    font-size: clamp(1.07rem, 1.68vw, 1.62rem);
-    line-height: 1.39;
+    max-width: 35ch;
+  }
+  .actions {
+    margin-top: clamp(1.75rem, 4.5svh, 3.5rem);
   }
   .action {
     display: inline-flex;
     align-items: center;
     gap: 0.75em;
     color: #101012;
-    font-weight: 620;
-    letter-spacing: -0.03em;
-    font-size: min(7.4vw, clamp(1.05rem, 1.48vw, 1.42rem));
+    font-weight: var(--semibold);
+    letter-spacing: -0.015em;
+    font-size: var(--control-size);
     background: linear-gradient(#fff, #f1f1f5 64%, #e6e6ec);
     border: 1px solid #fff;
     border-radius: 40px;
-    padding: 0.72em 1.32em;
+    padding: 0.85em 1.45em;
     box-shadow:
       inset 0 -2px 3px #0002,
       0 4px 12px #0005;
-    margin-block: clamp(1.8rem, 3vw, 3rem) 0.85rem;
     transition: transform 0.15s var(--ease);
   }
   .action svg {
@@ -113,23 +122,24 @@ import Headline from './Headline.astro';
     height: 1.2em;
     transition: transform 0.22s var(--ease);
   }
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     .action:hover svg {
       transform: translateY(3px);
     }
   }
   .availability {
-    font-size: clamp(0.94rem, 1.15vw, 1.15rem);
+    font-size: var(--caption-size);
+    margin-top: 0.875rem;
   }
   figure {
     position: absolute;
-    right: -5.4%;
-    top: 0;
-    width: 61%;
+    right: clamp(-5.4%, 50% - 48svh, 0%);
+    top: max(2.5rem, 50% - min(38cqw, 47svh));
+    width: min(61%, 81svh);
     container-type: inline-size;
     mask-image:
       linear-gradient(to right, transparent, black 9%, black 94%, transparent),
-      linear-gradient(to bottom, black 93%, transparent);
+      linear-gradient(transparent, black 9%, black 93%, transparent);
     mask-composite: intersect;
   }
   .curl {
@@ -182,40 +192,57 @@ import Headline from './Headline.astro';
   }
   @media (min-width: 50.01rem) and (max-width: 65rem) {
     figure {
-      top: 1.5rem;
+      top: max(2.5rem, 50% - 37.5cqw);
+      right: -5.4%;
       width: 60%;
-      mask-image:
-        linear-gradient(transparent, black 9%, black 93%, transparent),
-        linear-gradient(to right, transparent, black 9%, black 94%, transparent);
     }
     .intro {
       width: 49%;
     }
   }
   @media (max-width: 50rem) {
-    .hero {
-      margin-top: 0;
-    }
     .wrap {
       display: block;
     }
     .intro {
       width: 100%;
-      padding: 3rem 0 0;
+      padding: clamp(1.5rem, 4.5svh, 3.25rem) 0 0;
       text-align: center;
     }
     .lead {
-      margin-top: 0.65em;
+      margin-block: clamp(1rem, 2.5svh, 1.75rem) 0.375em;
     }
     .copy {
       margin-inline: auto;
+      line-height: 1.45;
+      text-wrap: balance;
+    }
+    .actions {
+      margin-top: clamp(1.25rem, 3svh, 2rem);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem 1rem;
+    }
+    .action {
+      padding: 0.8em 1.1em;
+      gap: 0.5em;
+    }
+    .availability {
+      text-align: left;
+      margin: 0;
+      max-width: 6em;
+      line-height: 1.35;
     }
     figure {
       position: relative;
       width: min(110%, 36rem);
+      right: auto;
       left: 50%;
       translate: -50%;
-      margin-top: 0;
+      top: auto;
+      margin-top: clamp(0.5rem, 1.6svh, 1.5rem);
       mask-image:
         linear-gradient(transparent, black 10%, black 93%, transparent),
         linear-gradient(to right, transparent, black 6%, black 95%, transparent);
