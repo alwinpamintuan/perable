@@ -17,10 +17,15 @@ for (const width of [320, 350, 390, 768, 820, 1024, 1440, 1920, 3440]) {
     await page.getByRole('link', { name: 'Skip to features' }).focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#features h2')).toBeInViewport();
-    await page.getByRole('link', { name: 'Privacy' }).click();
-    await expect(page.locator('#privacy h2')).toBeInViewport();
-    await page.getByRole('link', { name: 'Platforms' }).click();
-    await expect(page.locator('#platforms h2')).toBeInViewport();
+    for (const [name, id] of [
+      ['Privacy', 'privacy'],
+      ['Platforms', 'platforms'],
+    ]) {
+      if (width <= 672) await page.getByRole('button', { name: 'Menu' }).click();
+      await page.getByRole('link', { name }).click();
+      await expect(page.locator('#' + id + ' h2')).toBeInViewport();
+      if (width <= 672) await expect(page.locator('#site-links')).toBeHidden();
+    }
     await page.getByRole('link', { name: /Back to top/ }).click();
     await expect(page.locator('h1')).toBeInViewport();
   });
@@ -44,14 +49,16 @@ for (const width of [320, 820]) {
     expect(currency!.x + currency!.width).toBeLessThanOrEqual(heading!.x + heading!.width + 1);
     await page.getByRole('button', { name: 'dollar, change currency' }).press('Enter');
     await expect(page.locator('#currency')).toHaveText('peso');
+    if (width <= 672) await page.getByRole('button', { name: 'Menu' }).click();
     const lines = await page.locator('nav a').evaluateAll((links) =>
       links.map((link) => {
         const range = document.createRange();
-        range.selectNodeContents(link);
+        // The decorative arrow has its own rectangle even on a one-line link.
+        range.selectNodeContents(link.firstChild!);
         return range.getClientRects().length;
       }),
     );
-    expect(lines.filter(Boolean)).toEqual(width <= 672 ? [1, 1, 1] : [1, 1, 1, 1]);
+    expect(lines).toEqual([1, 1, 1, 1]);
     expect(await page.evaluate(() => document.body.scrollWidth)).toBe(width);
   });
 }
