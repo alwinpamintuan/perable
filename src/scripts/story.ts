@@ -39,6 +39,10 @@ export function mountStory() {
   const chapters = [...story.querySelectorAll<HTMLElement>('[data-scene]')];
   const screens = [...phone.querySelectorAll('img')];
   const copy = [...story.querySelectorAll<HTMLElement>('.scene:not(.why) .words')];
+  const introductions = [
+    ...story.querySelectorAll<HTMLElement>(':is(#features, #balances, #overview) .words'),
+  ];
+  let pending: { words: HTMLElement; top: number; bottom: number }[] = [];
   const overview = screens[0].src;
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const compact = matchMedia('(max-width: 42rem)');
@@ -51,6 +55,7 @@ export function mountStory() {
   let mobile = false;
   let zoomed = false;
   let height = 0;
+  let viewportHeight = 0;
   let bottom = 0;
   let start = 0;
   let overviewIndex = 0;
@@ -70,6 +75,7 @@ export function mountStory() {
     const smallHeight = parseFloat(getComputedStyle(stage).height);
     const enabled = motion.matches && font <= 18 && smallHeight >= (zoomed ? 560 : 650);
     story.classList.toggle('moving', enabled);
+    pending = [];
     // On phones the chart travels with the heading, above the glass.
     const chartParent = enabled && mobile && !zoomed ? stage : chartSection;
     if (chart.parentElement !== chartParent) chartParent.append(chart);
@@ -82,6 +88,7 @@ export function mountStory() {
     // All layout reads are confined to initial layout and resize.
     roll.style.transform = '';
     height = stage.offsetHeight;
+    viewportHeight = innerHeight;
     // Measure once across chapters. A short caption must never move the phone.
     const dock = zoomed
       ? dockedFrame(story.clientWidth, height, Math.max(...copy.map((words) => words.offsetHeight)))
@@ -91,6 +98,15 @@ export function mountStory() {
       // Bring the bottom-aligned Books sheet into the visible glass.
       const visible = ((innerHeight - dock.top) * 320) / dock.width;
       rig.style.setProperty('--book-offset', Math.min(0, visible - 630) + 'px');
+      // The receipt and the month prelude precede the heading. Measure the
+      // heading itself, ignoring any transform on it during a resize.
+      for (const words of introductions) {
+        if (words.dataset.entry && words.dataset.entry !== 'waiting') continue;
+        const heading = words.querySelector('h2')!;
+        const top = words.getBoundingClientRect().top + scrollY + heading.offsetTop;
+        pending.push({ words, top, bottom: top + heading.offsetHeight });
+        words.dataset.entry = 'waiting';
+      }
     }
     start = story.getBoundingClientRect().top + scrollY;
     // Start in the left column even on displays much wider than the story.
@@ -174,7 +190,8 @@ export function mountStory() {
 
     const transition = transitionAt(stops, scroll, mobile);
     const { from, to, index } = transition;
-    if (transition.restingAt && transition.restingAt === restingAt && chapter === from) return;
+    const resting = transition.restingAt && transition.restingAt === restingAt && chapter === from;
+    if (resting && !pending.length) return;
     restingAt = transition.restingAt;
     const {
       x,
@@ -190,9 +207,21 @@ export function mountStory() {
       exit,
     } = poseAt(transition, scroll, start, height, mobile, zoomed);
 
+    // Text enters the viewport well before it clears the phone. Start once
+    // at the visible edge and let CSS settle even when scrolling stops.
+    const rim = screenTop - height * 0.025;
+    if (pending.length) {
+      const edge = scroll + Math.min(viewportHeight, rim);
+      while (pending.length && pending[0].top <= edge) {
+        const { words, bottom } = pending.shift()!;
+        // Skip the entrance when restoring a page or jumping past the heading.
+        words.dataset.entry = previous < 0 || edge >= bottom ? 'read' : 'enter';
+      }
+    }
+    if (resting) return;
     rig.style.transform = `translate3d(${x}px,${y}px,0) scale(${scale}) translate(-50%,-50%)`;
     rig.style.opacity = String(opacity);
-    if (mobile) veil.style.transform = 'translateY(' + (screenTop - height * 0.025) + 'px)';
+    if (mobile) veil.style.transform = 'translateY(' + rim + 'px)';
     const closeup = zoomed && index > 0;
     rig.classList.toggle('closeup', closeup);
     rig.classList.toggle('turning', closeup && arc > 0.01);

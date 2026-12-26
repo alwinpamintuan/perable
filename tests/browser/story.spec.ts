@@ -113,6 +113,47 @@ test.describe('mobile handset close-ups', () => {
     });
   }
 
+  test('chapter text enters once above the phone and settles without more scrolling', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('./');
+    await page.evaluate(() => document.fonts.ready);
+    const split = page.locator('#features');
+    const heading = page.locator('#balances h2');
+    const summary = page.locator('#balances .summary');
+    const move = (fraction: number) =>
+      split.evaluate(async (el, t) => {
+        const { top, height } = el.getBoundingClientRect();
+        scrollBy({ top: top + height * t, behavior: 'instant' });
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        );
+      }, fraction);
+
+    await move(0);
+    await expect(split.locator('h2')).toHaveCSS('opacity', '1');
+    await expect(heading).toHaveCSS('opacity', '0');
+    await move(0.56);
+    const timings = await page.locator('#balances .words').evaluate((el) =>
+      el
+        .getAnimations({ subtree: true })
+        .filter((a) => a instanceof CSSTransition && a.transitionProperty === 'opacity')
+        .map((a) => a.effect!.getTiming().delay),
+    );
+    expect(timings).toEqual([0, 120]);
+    await expect(summary).toHaveCSS('opacity', '1');
+    await expect(heading).toHaveCSS('transform', 'none');
+    await move(0);
+    await move(0.56);
+    await expect(heading).toHaveCSS('opacity', '1');
+    expect(await summary.evaluate((el) => el.getAnimations().length)).toBe(0);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(page.locator('#overview h2')).toHaveCSS('opacity', '1');
+    await expect(page.locator('#overview .summary')).toHaveCSS('transform', 'none');
+  });
+
   test('a paused or reversed turn resolves to one capture without moving the dock', async ({
     page,
   }) => {
