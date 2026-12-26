@@ -12,6 +12,9 @@ test('mobile menu leaves the page in place and closes on selection or dismissal'
   const nav = page.getByRole('navigation', { name: 'Main' });
   const title = await page.locator('h1').boundingBox();
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await expect(menu).toHaveText('');
+  await expect(menu).toHaveCSS('width', '44px');
+  await expect(menu).toHaveCSS('height', '44px');
   await menu.tap();
   await expect(nav.getByRole('link')).toHaveCount(4);
   expect(await page.locator('h1').boundingBox()).toEqual(title);

@@ -71,4 +71,14 @@ const { id, image, alt, label, reverse } = Astro.props;
       transform: scale(1.12);
     }
   }
+  @media (max-width: 42rem) {
+    .words {
+      display: contents;
+    }
+    .words a {
+      order: 1;
+      font-size: var(--caption-size);
+      margin-top: 0;
+    }
+  }
 </style>

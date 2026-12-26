@@ -20,13 +20,70 @@ test('click and keyboard open unaltered screenshots and restore focus', async ({
 });
 
 test.describe('without scripting', () => {
-  test.use({ javaScriptEnabled: false });
+  test.use({ javaScriptEnabled: false, viewport: { width: 390, height: 714 } });
   test('static story and screenshot links still work', async ({ page }) => {
     await page.goto('./');
     await expect(page.locator('#currency')).toHaveText('peso');
     await expect(page.locator('.headline button')).toBeHidden();
-    await page.locator('a[data-capture]').first().click();
+    await page.locator('#features [data-preview]').click();
     await expect(page).toHaveURL(/split.*png$/);
+  });
+});
+
+test.describe('mobile handset close-ups', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  for (const [width, height] of [
+    [320, 568],
+    [390, 714],
+    [430, 932],
+  ]) {
+    test('zoomed phones and original captures at ' + width, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto('./#balances');
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.locator('.stage')).toBeHidden();
+      await expect(page.locator('#balances [data-preview]')).toBeInViewport({ ratio: 1 });
+      if (height >= 714) await expect(page.locator('#overview h2')).toBeInViewport({ ratio: 1 });
+
+      const details = page.locator('[data-preview]');
+      await expect(details).toHaveCount(8);
+      for (const detail of await details.all()) {
+        await detail.scrollIntoViewIfNeeded();
+        const box = (await detail.boundingBox())!;
+        const phone = (await detail.locator('.handset').boundingBox())!;
+        expect(phone.width).toBeGreaterThan(width * 0.72);
+        expect(phone.width).toBeLessThan(width);
+        expect(box.height).toBeLessThan(width);
+        expect(box.height).toBeLessThan(phone.height * 0.65);
+        const source = await detail.evaluate((el) => (el as HTMLAnchorElement).href);
+        await detail.tap();
+        const full = page.getByRole('dialog').locator('img');
+        await expect(full).toHaveAttribute('src', source);
+        await full.evaluate((img) => (img as HTMLImageElement).decode());
+        await expect(full).toBeInViewport({ ratio: 1 });
+        await page.getByRole('button', { name: 'Close screenshot' }).tap();
+        await expect(page.locator('a[data-capture]:focus')).toHaveJSProperty('href', source);
+      }
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await expect(page.locator('.stage')).toBeHidden();
+      await expect(details.first()).toBeVisible();
+    });
+  }
+
+  test('changing layout restores the appropriate screen without a reload', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('./#why');
+    await expect(page.locator('#why .bridge')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.stage')).toBeHidden();
+    await page.setViewportSize({ width: 1440, height: 980 });
+    await expect(page.locator('.stage')).toBeVisible();
+    await expect(page.locator('#balances .still')).toBeHidden();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('.stage')).toBeHidden();
+    await expect(page.locator('#balances .still')).toBeVisible();
   });
 });
 
@@ -35,8 +92,7 @@ test.describe('scroll-driven phone', () => {
 
   for (const [width, height] of [
     [1440, 980],
-    [390, 844],
-    [360, 660],
+    [768, 1024],
   ]) {
     test('native scroll, keyboard and reversible screens at ' + width, async ({ page }) => {
       await page.setViewportSize({ width, height });
@@ -44,7 +100,7 @@ test.describe('scroll-driven phone', () => {
       await page.evaluate(() => document.fonts.ready);
       await expect(page.locator('.stage')).toBeVisible();
       const pose = () =>
-        page.locator('.handset').evaluate((el) => (el as HTMLElement).style.transform);
+        page.locator('.rig .handset').evaluate((el) => (el as HTMLElement).style.transform);
       const hero = await pose();
       await page.mouse.wheel(0, 350);
       await expect.poll(() => page.evaluate(() => scrollY)).toBe(350);
@@ -59,7 +115,7 @@ test.describe('scroll-driven phone', () => {
         const expected = await link.evaluate((el) => (el as HTMLAnchorElement).href);
         await expect
           .poll(() =>
-            page.locator('.glass-face img').evaluateAll((images) => {
+            page.locator('.rig .glass-face img').evaluateAll((images) => {
               const [base, overlay] = images as HTMLImageElement[];
               const active = Number(getComputedStyle(overlay).opacity) > 0.5 ? overlay : base;
               return active.complete && active.naturalWidth > 0 ? active.src : '';
@@ -72,7 +128,7 @@ test.describe('scroll-driven phone', () => {
       const split = await at('#features');
       expect(split).not.toBe(hero);
       await at('#balances');
-      await page.locator('.glass-face').click();
+      await page.locator('.rig .glass-face').click();
       await expect(page.getByRole('dialog')).toHaveAccessibleName('Shared balances on Android');
       await page.keyboard.press('Escape');
       await expect(page.locator('#balances [data-capture]')).toBeFocused();
@@ -86,8 +142,7 @@ test.describe('scroll-driven phone', () => {
   }
 
   for (const [width, height] of [
-    [350, 650],
-    [390, 844],
+    [673, 780],
     [768, 1024],
     [1366, 768],
     [3440, 1440],
@@ -139,8 +194,8 @@ test.describe('scroll-driven phone', () => {
     });
   }
 
-  test('the mobile name reveal clears the phone on a direct jump', async ({ page }) => {
-    await page.setViewportSize({ width: 350, height: 650 });
+  test('the tablet name reveal clears the phone on a direct jump', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto('./#why');
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator('.stage')).toBeVisible();

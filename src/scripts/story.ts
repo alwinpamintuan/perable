@@ -15,8 +15,8 @@ export function mountStory() {
   const select = (selector: string) => story.querySelector<HTMLElement>(selector)!;
   const stage = select('.stage');
   const rig = select('.rig');
-  const phone = select('.handset');
-  const reflection = select('.reflection');
+  const phone = select('.rig .handset');
+  const reflection = select('.rig .reflection');
   const veil = select('.veil');
   const light = select('.atmosphere');
   const spending = select('.spending');
@@ -31,6 +31,7 @@ export function mountStory() {
   const screens = [...phone.querySelectorAll('img')];
   const overview = screens[0].src;
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  const compact = matchMedia('(max-width: 42rem)');
   const narrow = matchMedia('(max-width: 50rem)');
   const rotation = new Euler(0, 0, 0, 'ZXY');
   const matrix = new Matrix4();
@@ -55,7 +56,7 @@ export function mountStory() {
     // Use the small viewport so collapsing browser chrome can't switch the
     // layout while someone is reading on a phone.
     const smallHeight = parseFloat(getComputedStyle(stage).height);
-    const enabled = motion.matches && font <= 18 && smallHeight >= 650 && innerWidth >= 350;
+    const enabled = !compact.matches && motion.matches && font <= 18 && smallHeight >= 650;
     story.classList.toggle('moving', enabled);
     // On a narrow screen the trace sits behind the pinned handset.
     const chartParent = enabled && mobile ? stage : chartSection;
@@ -242,6 +243,7 @@ export function mountStory() {
     },
     { passive: true },
   );
+  compact.addEventListener('change', measure);
   motion.addEventListener('change', measure);
   window.addEventListener('resize', measure);
   new ResizeObserver(measure).observe(story);

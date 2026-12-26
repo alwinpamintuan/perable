@@ -140,3 +140,27 @@
     text-wrap: balance;
   }
 }
+@media (max-width: 42rem) {
+  .scene:not(.why) {
+    padding-block: 1.625rem;
+    scroll-margin-top: -1.25rem;
+  }
+  .scene .wrap,
+  #overview .wrap {
+    gap: 0;
+  }
+  #features {
+    --tint: #633237;
+  }
+  #balances {
+    --tint: #2b5170;
+  }
+  .reverse,
+  #balances,
+  #bills {
+    --angle: 10deg;
+  }
+  #overview .trace {
+    display: none;
+  }
+}

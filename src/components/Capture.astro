@@ -1,4 +1,5 @@
 ---
+import Handset from './Handset.astro';
 interface Props {
   image: ImageMetadata;
   alt: string;
@@ -7,31 +8,99 @@ const { image, alt } = Astro.props;
 ---
 
 <a class="still" href={image.src} tabindex="-1" aria-hidden="true" data-preview>
-  <img src={image.src} width={image.width} height={image.height} alt={alt} loading="lazy" />
+  <div class="model">
+    <Handset image={image} alt={alt} />
+  </div>
 </a>
 
 <style>
   .still {
     justify-self: center;
     width: min(100%, 21rem, 36svh);
-    border-radius: 12% / 5.5%;
-    padding: 7px;
-    background: #050506;
-    box-shadow:
-      0 0 0 1px #111,
-      0 0 0 2px #aaa,
-      0 25px 62px #000a;
+    aspect-ratio: 320 / 688;
+    container-type: inline-size;
     cursor: zoom-in;
     position: relative;
   }
-  .still img {
-    border-radius: 10% / 4.7%;
-    height: auto;
+  /* Scale the whole 3D model from its native 320px width. */
+  .model {
+    position: absolute;
+    width: 320px;
+    height: 688px;
+    left: 50%;
+    translate: -50%;
+    transform-origin: center top;
+    scale: 0.85;
+    scale: tan(atan2(100cqw, 320px));
   }
   @media (max-width: 50rem) {
     .still {
       width: min(68%, 19.5svh);
-      padding: 4px;
+    }
+  }
+  @media (max-width: 42rem) {
+    /* Frame the top of the phone and let the empty lower screen fall away. */
+    .still {
+      width: min(100vw, 420px);
+      aspect-ratio: 1.135;
+      overflow: clip;
+      content-visibility: auto;
+      background: radial-gradient(
+        ellipse closest-side at 50% 48%,
+        var(--tint, #366954) 30%,
+        transparent
+      );
+      margin-top: 1rem;
+      mask-image: linear-gradient(black 90%, transparent);
+    }
+    .model {
+      top: 3%;
+      scale: tan(atan2(79cqw, 320px));
+      transform: perspective(2400px) rotateX(-9deg) rotateY(var(--angle, -8deg)) rotateZ(0.6deg);
+      transform-style: preserve-3d;
+    }
+    .model :global(.reflection) {
+      transform: translateX(-20%);
+      opacity: 0.55;
+    }
+    :global(#overview) .still {
+      aspect-ratio: 1.07;
+    }
+    /* The book switcher opens from the bottom of the display. */
+    :global(#books) .still {
+      mask-image: linear-gradient(transparent, black 15%);
+    }
+    :global(#books) .model {
+      top: auto;
+      bottom: 4%;
+      transform-origin: center bottom;
+      transform: perspective(2400px) rotateX(6deg) rotateY(8deg) rotateZ(-0.6deg);
+    }
+    :global(#books) .model :global(img) {
+      object-position: center bottom;
+    }
+  }
+  @media (max-width: 42rem) and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .still {
+        view-timeline-name: --phone;
+      }
+      .model {
+        animation: turn linear both;
+        animation-timeline: --phone;
+      }
+      @keyframes turn {
+        from {
+          rotate: y 9deg;
+        }
+        35%,
+        65% {
+          rotate: y 0deg;
+        }
+        to {
+          rotate: y -9deg;
+        }
+      }
     }
   }
 </style>
