@@ -1,44 +1,62 @@
 import { expect, test } from './fixture';
 import { units } from '../../src/data/currencies';
-test('all currency names fit without moving the pause control', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 740 });
-  await page.clock.install();
-  await page.goto('./');
-  await page.evaluate(() => document.fonts.ready);
-  const control = page.locator('.headline button');
-  const start = await control.boundingBox();
-  await control.click();
-  const seen = new Set();
-  for (let i = 0; i <= units.length; i++) {
-    await page.clock.fastForward(2860);
-    const current = page.locator('.headline em span').filter({ visible: true });
-    const label = await current.evaluateAll((nodes) => {
-      const node = nodes.find((el) => getComputedStyle(el).opacity === '1')!;
-      return { word: node.textContent, right: node.getBoundingClientRect().right };
-    });
-    seen.add(label.word);
-    expect(label.right, label.word ?? '').toBeLessThanOrEqual(start!.x + 1);
-  }
-  expect(seen.size).toBe(units.length);
-  expect(await control.boundingBox()).toEqual(start);
-  await control.click();
-  await expect(control).toHaveAccessibleName('Resume currency rotation');
-});
+
+for (const width of [320, 390, 820, 1440]) {
+  test('all currency names keep the headline size and baseline at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 714 });
+    await page.goto('./');
+    await page.evaluate(() => document.fonts.ready);
+    const seen = await page.locator('.headline').evaluate((heading, count) => {
+      const button = heading.querySelector('button')!;
+      const word = button.querySelector('span')!;
+      const title = getComputedStyle(heading);
+      const initial = heading.getBoundingClientRect();
+      const baseline = word.getBoundingClientRect().top;
+      const names = [];
+      for (let i = 0; i < count; i++) {
+        const style = getComputedStyle(word);
+        const box = word.getBoundingClientRect();
+        const bounds = heading.getBoundingClientRect();
+        if (
+          style.fontSize !== title.fontSize ||
+          style.fontFamily !== title.fontFamily ||
+          style.fontWeight !== title.fontWeight ||
+          box.right > initial.right + 1 ||
+          bounds.height !== initial.height ||
+          box.top !== baseline
+        ) {
+          throw new Error('Inconsistent headline for ' + word.textContent);
+        }
+        names.push(word.textContent);
+        button.click();
+      }
+      return names;
+    }, units.length);
+    expect(new Set(seen)).toEqual(new Set(units));
+    await expect(page.locator('#currency')).toHaveText('peso');
+  });
+}
 
 test.describe('Japanese region', () => {
-  test.use({ locale: 'ja-JP', reducedMotion: 'no-preference' });
-  test('localized first word, automatic rotation, pause and reduced motion', async ({ page }) => {
+  test.use({ locale: 'ja-JP', reducedMotion: 'no-preference', hasTouch: true });
+  test('starts local, waits for input and respects motion preferences', async ({ page }) => {
     await page.clock.install();
     await page.goto('./');
-    await expect(page.locator('#currency')).toHaveText('yen');
-    await page.clock.fastForward(3000);
-    await expect(page.locator('#next')).toHaveText('peso');
-    await page.getByRole('button', { name: 'Pause currency rotation' }).click();
-    await page.clock.fastForward(6000);
-    await expect(page.locator('#next')).toHaveText('peso');
-    await page.getByRole('button', { name: 'Resume currency rotation' }).click();
+    await page.clock.fastForward(15000);
+    const button = page.locator('.headline button');
+    await expect(button).toHaveAccessibleName('yen, change currency');
+    await button.tap();
+    await expect(page.locator('h1')).toHaveAccessibleName('Every peso tells a story.');
+    await button.press('Enter');
+    await expect(button).toHaveAccessibleName('dollar, change currency');
+    expect(
+      await button.evaluate((el) => el.getAnimations({ subtree: true }).length),
+    ).toBeLessThanOrEqual(1);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect(page.locator('.headline button')).toHaveAccessibleName('Resume currency rotation');
+    await button.press('Space');
+    await expect(button).toHaveAccessibleName('euro, change currency');
+    await expect(button).toBeFocused();
+    expect(await button.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
   });
 });
 
@@ -59,7 +77,7 @@ test('language-only locale falls back to peso and page assets load offline', asy
           return image.decode();
         }),
       );
-      return document.fonts.ready.then(() => document.fonts.check('italic 575 60px Fraunces'));
+      return document.fonts.ready.then(() => document.fonts.check('italic 550 60px Fraunces'));
     }),
   ).toBe(true);
 });

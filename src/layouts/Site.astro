@@ -95,9 +95,18 @@ const description =
   }
   nav {
     display: flex;
+    background: linear-gradient(155deg, #ffffff0d, transparent 60%), #141416b8;
+    border-color: #ffffff1f;
+    box-shadow: inset 0 1px 1px #ffffff17;
     align-items: center;
     padding: 4px 7px;
     border-radius: 50px;
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    nav {
+      background: #202024;
+      border-color: #909098;
+    }
   }
   nav a,
   footer a {

@@ -19,6 +19,8 @@ export function mountStory() {
   const reflection = select('.reflection');
   const veil = select('.veil');
   const light = select('.atmosphere');
+  const spending = select('.spending');
+  const balance = select('.balance');
   const paper = select('.paper');
   const roll = select('.hero figure');
   const chart = select('.trace');
@@ -98,7 +100,8 @@ export function mountStory() {
       if (id === 'privacy') stop.angles = [0, 0, 0];
       if (mobile && id !== 'hero') {
         const text = section.querySelector('.words')?.getBoundingClientRect();
-        stop.at = top - height * 0.04;
+        const anchor = id === 'why' ? section.getBoundingClientRect().top + scrollY : top;
+        stop.at = anchor - height * 0.04;
         stop.x = story.clientWidth / 2;
         const device = mobileFrame(story.clientWidth, height, text?.height ?? 0);
         stop.y = device.y;
@@ -147,6 +150,7 @@ export function mountStory() {
       y,
       scale,
       screenTop,
+      opacity,
       pitch,
       yaw,
       roll: bank,
@@ -156,13 +160,18 @@ export function mountStory() {
     } = poseAt(transition, scroll, start, height, mobile);
 
     rig.style.transform = `translate3d(${x}px,${y}px,0) scale(${scale}) translate(-50%,-50%)`;
+    rig.style.opacity = String(opacity);
     if (mobile) veil.style.transform = 'translateY(' + (screenTop - height * 0.025) + 'px)';
     rotation.set(pitch * radians, yaw * radians, bank * radians);
     matrix.makeRotationFromEuler(rotation);
     phone.style.transform = 'perspective(4200px) matrix3d(' + matrix.elements.join(',') + ')';
     reflection.style.transform = 'translateX(' + (-21 + yaw * 0.7) + '%)';
 
-    light.style.opacity = String((0.28 + 0.72 * lift) * (1 - exit));
+    // Crossfade pre-painted color layers instead of animating gradient stops.
+    const weight = (id: string) => (from.id === id ? 1 - blend : 0) + (to.id === id ? blend : 0);
+    spending.style.opacity = String(weight('features'));
+    balance.style.opacity = String(weight('balances'));
+    light.style.opacity = String((0.65 + 0.35 * lift) * (1 - exit) * opacity);
     light.style.transform =
       'translate3d(' +
       (x - yaw * 2) +
@@ -182,7 +191,7 @@ export function mountStory() {
       chapter = from;
     }
     screens[1].style.opacity = String(index % 2 ? 1 - blend : blend);
-    active = (blend < 0.5 ? from : to).link;
+    active = opacity > 0.5 ? (blend < 0.5 ? from : to).link : null;
     rig.classList.toggle('inspect', !!active);
   }
 
@@ -201,9 +210,9 @@ export function mountStory() {
     paper.style.opacity = String(1 - lift);
     roll.style.transform = 'translateY(' + lift * 68 + 'px)';
     roll.style.opacity = String(1 - lift);
-    veil.style.opacity = String(lift);
+    veil.style.opacity = mobile && scroll < stops[1].at ? '0' : '1';
     why.forEach((line, n) => {
-      const reveal = smooth((intro - 0.14 - n * 0.12) / 0.47);
+      const reveal = smooth((intro - 0.1 - n * 0.105) / 0.46);
       line.style.opacity = String(0.4 + reveal * 0.6);
       line.style.transform = 'translateY(' + (1 - reveal) * 22 + 'px)';
     });

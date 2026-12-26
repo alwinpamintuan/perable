@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { transitionAt, poseAt, type Keyframe } from '../../src/scripts/motion.ts';
+import { mobileFrame, transitionAt, poseAt, type Keyframe } from '../../src/scripts/motion.ts';
 
 const stops: Keyframe[] = ['hero', 'why', 'overview', 'ledger', 'privacy'].map((id, i) => ({
   id,
@@ -28,8 +28,8 @@ test('large jumps are reversible and the exact boundary uses the incoming screen
 test('a centered desktop chart keeps moving after the regular turn ends', () => {
   assert.equal(transitionAt(stops, 1900, false).restingAt, undefined);
   assert.ok(pose(1900).y > 500);
-  assert.equal(transitionAt(stops, 1900, true).restingAt, stops[2]);
-  assert.equal(pose(1900, true).y, 500);
+  assert.equal(transitionAt(stops, 1900, true).restingAt, undefined);
+  assert.equal(pose(1900, true).y, 600);
 });
 
 test('only constant poses may skip a frame', () => {
@@ -54,5 +54,22 @@ test('the phone stays in frame throughout the desktop Overview sweep', () => {
     const frame = poseAt(transitionAt(route, scroll, false), scroll, 0, 1000, false);
     assert.ok(frame.screenTop > 0);
     assert.ok(frame.screenTop + frame.scale * 688 < 1000);
+  }
+});
+
+test('mobile name reveal clears the screen and the phone enters with the first feature', () => {
+  assert.equal(pose(1000, true).opacity, 0);
+  assert.equal(pose(1500, true).y, 1000);
+  assert.equal(pose(2000, true).y, 500);
+  assert.equal(pose(2000, true).opacity, 1);
+});
+
+test('mobile phone gives copy priority and stays compact', () => {
+  for (const copy of [160, 250, 420]) {
+    const frame = mobileFrame(390, 714, copy);
+    const half = (frame.width * 688) / 320 / 2;
+    assert.ok(half * 2 <= 714 * 0.45);
+    assert.ok(frame.y - half > copy + 714 * 0.09);
+    assert.ok(frame.y + half <= 714 * 0.95);
   }
 });

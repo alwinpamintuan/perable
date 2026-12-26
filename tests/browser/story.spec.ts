@@ -109,6 +109,13 @@ test.describe('scroll-driven phone', () => {
             requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
           );
         });
+        if (id === 'why' && width <= 800) {
+          expect(await device.evaluate((el) => Number(getComputedStyle(el).opacity))).toBeLessThan(
+            0.01,
+          );
+          await expect(scene.locator('.bridge')).toBeInViewport({ ratio: 1 });
+          continue;
+        }
         const phone = (await device.boundingBox())!;
         const words = (await scene.locator('.words').boundingBox())!;
         expect(phone.y + phone.height, id!).toBeLessThan(height);
@@ -120,7 +127,10 @@ test.describe('scroll-driven phone', () => {
             true,
           );
         }
-        if (width === 390 && id === 'features') expect(phone.height).toBeGreaterThan(height * 0.58);
+        if (width <= 800) {
+          expect(phone.height, id!).toBeLessThanOrEqual(height * 0.45);
+          expect(phone.height, id!).toBeGreaterThanOrEqual(height * 0.38);
+        }
       }
       await page.locator('.closing').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
       const end = (await page.locator('.story').boundingBox())!;
@@ -137,9 +147,13 @@ test.describe('scroll-driven phone', () => {
     await expect
       .poll(() =>
         page.evaluate(() => {
-          const text = document.querySelector('#why .name')!.getBoundingClientRect();
-          const veil = document.querySelector('.veil')!.getBoundingClientRect();
-          return text.top > 0 && text.bottom <= veil.top;
+          const text = document.querySelector('#why .bridge')!.getBoundingClientRect();
+          const phone = document.querySelector('.rig')!;
+          return (
+            text.top > 0 &&
+            text.bottom < innerHeight &&
+            Number(getComputedStyle(phone).opacity) < 0.01
+          );
         }),
       )
       .toBe(true);

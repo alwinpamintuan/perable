@@ -9,10 +9,9 @@ import Headline from './Headline.astro';
   <div class="wrap">
     <div class="intro">
       <Headline />
-      <p class="lead">See yours.</p>
       <p class="copy">
-        Discover the patterns in your spending, understand your habits, and make better decisions
-        with every transaction.
+        See your spending take shape,
+        <br /> one purchase at a time.
       </p>
       <div class="actions">
         <a class="action" href="#why">
@@ -86,19 +85,13 @@ import Headline from './Headline.astro';
     padding: clamp(7rem, 15svh, 12rem) 0 clamp(4rem, 9svh, 8rem);
     width: 48%;
   }
-  .lead {
-    font-size: clamp(1.375rem, 1rem + 1.25vw, 2.5rem);
-    font-weight: var(--semibold);
-    line-height: 1.2;
-    letter-spacing: -0.028em;
-    color: var(--text);
-    margin-block: clamp(1.5rem, 4svh, 3rem) 0.5em;
-  }
   .copy {
-    max-width: 35ch;
+    max-width: 32ch;
+    margin-top: clamp(1.25rem, 3svh, 2rem);
+    text-wrap: balance;
   }
   .actions {
-    margin-top: clamp(1.75rem, 4.5svh, 3.5rem);
+    margin-top: clamp(1.75rem, 4svh, 2.75rem);
   }
   .action {
     display: inline-flex;
@@ -202,47 +195,35 @@ import Headline from './Headline.astro';
   }
   @media (max-width: 50rem) {
     .wrap {
+      min-height: auto;
       display: block;
     }
     .intro {
       width: 100%;
-      padding: clamp(1.5rem, 4.5svh, 3.25rem) 0 0;
+      padding: clamp(2.25rem, 7svh, 4.5rem) 0 0;
       text-align: center;
-    }
-    .lead {
-      margin-block: clamp(1rem, 2.5svh, 1.75rem) 0.375em;
     }
     .copy {
       margin-inline: auto;
-      line-height: 1.45;
-      text-wrap: balance;
     }
     .actions {
-      margin-top: clamp(1.25rem, 3svh, 2rem);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 0.75rem 1rem;
+      margin-top: clamp(1.375rem, 3.5svh, 2rem);
     }
     .action {
       padding: 0.8em 1.1em;
       gap: 0.5em;
     }
     .availability {
-      text-align: left;
-      margin: 0;
-      max-width: 6em;
-      line-height: 1.35;
+      margin-top: 0.75rem;
     }
     figure {
       position: relative;
-      width: min(110%, 36rem);
+      width: min(105%, 50svh, 32rem);
       right: auto;
       left: 50%;
       translate: -50%;
       top: auto;
-      margin-top: clamp(0.5rem, 1.6svh, 1.5rem);
+      margin-top: clamp(0.875rem, 2.6svh, 2rem);
       mask-image:
         linear-gradient(transparent, black 10%, black 93%, transparent),
         linear-gradient(to right, transparent, black 6%, black 95%, transparent);

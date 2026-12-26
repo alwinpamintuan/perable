@@ -2,167 +2,90 @@
 import { byRegion, units } from '../data/currencies';
 ---
 
-<div class="headline" data-regions={JSON.stringify(byRegion)} data-units={JSON.stringify(units)}>
-  <h1>
-    <span class="first">
-      Every{' '}
-      <em>
-        <span id="currency">peso</span>
-        <span aria-hidden="true" id="next"></span>
-      </em>
-    </span>
-    tells a story.
-  </h1>
-  <button class="glass" type="button" hidden aria-label="Pause currency rotation">
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-      <path class="pause" d="M5 4h3v12H5zm7 0h3v12h-3z" />
-      <path class="play" d="M5 3v14l12-7z" />
-    </svg>
-  </button>
-</div>
+<h1 class="headline" data-regions={JSON.stringify(byRegion)} data-units={JSON.stringify(units)}>
+  Every <span id="currency">peso</span>
+  <em>tells a story.</em>
+</h1>
 
 <script>
-  const root = document.querySelector<HTMLElement>('.headline')!;
-  const button = root.querySelector('button')!;
+  const heading = document.querySelector<HTMLHeadingElement>('.headline')!;
   const word = document.getElementById('currency')!;
-  const slot = word.parentElement!;
+  const regions: Record<string, string> = JSON.parse(heading.dataset.regions!);
+  const units: string[] = JSON.parse(heading.dataset.units!);
+  const region = new Intl.Locale(navigator.language).region;
+  const first = regions[region ?? ''] ?? 'peso';
+  const order = [first, ...units.filter((name) => name !== first)];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const regions: Record<string, string> = JSON.parse(root.dataset.regions!);
-  const units: string[] = JSON.parse(root.dataset.units!);
-  const locale = new Intl.Locale(navigator.language);
-  const first = regions[locale.region ?? ''] ?? 'peso';
-  const order = [first, ...units.filter((label) => label !== first)];
   let index = 0;
-  let visible = true;
-  let paused = reduced.matches;
-  let timer: number | undefined;
-  let active = word;
-  let standby = document.getElementById('next')!;
+  let reveal: Animation | undefined;
+  reduced.addEventListener('change', () => reveal?.cancel());
 
-  // Both layers stay inside a fixed-width slot. Fit the text only when it needs it.
-  function fit(layer: HTMLElement) {
-    layer.style.fontSize = '';
-    const ratio = slot.clientWidth / Math.max(layer.offsetWidth, 1);
-    if (ratio < 1) layer.style.fontSize = ratio * 100 + '%';
-  }
-  active.textContent = first;
-  root.querySelector('h1')!.setAttribute('aria-label', 'Every ' + first + ' tells a story.');
-  new ResizeObserver(() => fit(active)).observe(slot);
-  document.fonts.ready.then(() => fit(active));
+  // The static heading remains plain text until the control is usable.
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.title = 'Change currency';
+  word.replaceWith(button);
+  button.append(word);
 
-  function rotate() {
-    index = (index + 1) % order.length;
-    standby.textContent = order[index];
-    fit(standby);
-    if (!reduced.matches) {
-      const timing = { duration: 300, easing: 'cubic-bezier(.23,1,.32,1)' };
-      const shown = { opacity: 1, transform: 'translateY(0)', filter: 'blur(0)' };
-      const hidden = { opacity: 0, filter: 'blur(2px)' };
-      active.animate([shown, { ...hidden, transform: 'translateY(-11%)' }], timing);
-      standby.animate([{ ...hidden, transform: 'translateY(11%)' }, shown], timing);
-    }
-    active.style.opacity = '0';
-    standby.style.opacity = '1';
-    [active, standby] = [standby, active];
+  function show(name: string) {
+    word.textContent = name;
+    button.setAttribute('aria-label', name + ', change currency');
+    heading.setAttribute('aria-label', 'Every ' + name + ' tells a story.');
   }
-  function sync() {
-    clearInterval(timer);
-    if (!paused && visible && !document.hidden) timer = window.setInterval(rotate, 2860);
-    button.setAttribute('aria-label', (paused ? 'Resume' : 'Pause') + ' currency rotation');
-    button.classList.toggle('paused', paused);
-  }
-  button.hidden = false;
+
+  show(first);
   button.addEventListener('click', () => {
-    paused = !paused;
-    sync();
+    index = (index + 1) % order.length;
+    show(order[index]);
+    reveal?.cancel();
+    if (!reduced.matches) {
+      reveal = word.animate(
+        [
+          { opacity: 0.45, transform: 'translateY(0.08em)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 210, easing: 'cubic-bezier(.23,1,.32,1)' },
+      );
+    }
   });
-  document.addEventListener('visibilitychange', sync);
-  reduced.addEventListener('change', () => {
-    if (reduced.matches) paused = true;
-    sync();
-  });
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    sync();
-  }).observe(root);
-  sync();
 </script>
 
 <style>
   .headline {
-    position: relative;
-    font-size: min(8.25cqw, 6rem);
-    width: 5.65em;
-    max-width: 100%;
-  }
-  h1 {
-    font-size: 1em;
-    font-weight: var(--heading);
-    line-height: 1.05;
-    letter-spacing: -0.04em;
-  }
-  .first {
-    display: flex;
-    gap: 0.17em;
-    align-items: baseline;
-    height: 1.11em;
+    font-size: min(6.3cqw, 4.875rem);
+    font-weight: var(--semibold);
+    line-height: 1.1;
+    letter-spacing: -0.033em;
+    text-wrap: wrap;
   }
   em {
-    flex: 1;
-    min-width: 0;
-    margin-right: max(0.62em, 54px);
-    display: grid;
-    grid-template-columns: 100%;
-    align-items: baseline;
-    font-size: 1.04em;
-    line-height: 1;
-  }
-  em span {
-    grid-area: 1/1;
-    width: max-content;
-  }
-  em::before {
-    content: 'p';
-    visibility: hidden;
-    grid-area: 1/1;
-  }
-  #next {
-    opacity: 0;
-  }
-  button {
-    position: absolute;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    width: max(0.47em, 44px);
-    aspect-ratio: 1;
-    top: 0.52em;
-    right: 0;
-    translate: 0 -50%;
-    transition:
-      transform 150ms var(--ease),
-      background-color 180ms var(--ease);
-  }
-  button[hidden],
-  .play,
-  .paused .pause {
-    display: none;
-  }
-  .paused .play {
     display: block;
+    margin-top: 0.045em;
+  }
+  #currency {
+    display: inline-block;
+    color: var(--mint);
+  }
+  .headline :global(button) {
+    background: transparent;
+    letter-spacing: inherit;
+    min-height: 44px;
+    touch-action: manipulation;
+    border-radius: 0.1em;
+  }
+  .headline :global(button) #currency {
+    text-decoration: underline dotted color-mix(in srgb, var(--mint) 55%, transparent);
+    text-decoration-thickness: 0.045em;
+    text-underline-offset: 0.14em;
   }
   @media (hover: hover) and (pointer: fine) {
-    button:hover {
-      background-color: #3c3c41;
+    .headline :global(button:hover) #currency {
+      text-decoration-color: currentColor;
     }
   }
   @media (max-width: 50rem) {
     .headline {
-      font-size: min(15.25vw, clamp(3rem, 8svh, 5rem));
-      margin-inline: auto;
-    }
-    h1 {
-      text-align: center;
+      font-size: min(11.25vw, 3.25rem);
     }
   }
 </style>

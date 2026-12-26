@@ -11,7 +11,7 @@ for (const width of [320, 350, 390, 768, 820, 1024, 1440, 1920, 3440]) {
     const menu = await page.locator('nav').boundingBox();
     expect(logo!.y + logo!.height / 2).toBeCloseTo(menu!.y + menu!.height / 2, 0);
     await expect(page.locator('#currency')).toHaveText('peso');
-    await expect(page.getByRole('button', { name: 'Resume currency rotation' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'peso, change currency' })).toBeVisible();
     await page.getByRole('link', { name: 'Explore Perable' }).click();
     await expect(page.locator('#why h2')).toBeInViewport();
     await page.getByRole('link', { name: 'Skip to features' }).focus();
@@ -39,9 +39,11 @@ for (const width of [320, 820]) {
     });
     await expect(page.locator('#currency')).toHaveText('dollar');
     const currency = await page.locator('#currency').boundingBox();
-    const control = await page.locator('.headline button').boundingBox();
+    const heading = await page.locator('.headline').boundingBox();
     expect(currency!.width).toBeGreaterThan(75);
-    expect(control!.x - currency!.x - currency!.width).toBeGreaterThan(5);
+    expect(currency!.x + currency!.width).toBeLessThanOrEqual(heading!.x + heading!.width + 1);
+    await page.getByRole('button', { name: 'dollar, change currency' }).press('Enter');
+    await expect(page.locator('#currency')).toHaveText('peso');
     const lines = await page.locator('nav a').evaluateAll((links) =>
       links.map((link) => {
         const range = document.createRange();

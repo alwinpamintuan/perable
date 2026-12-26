@@ -86,20 +86,25 @@
     text-align: center;
   }
   .scene h2 {
-    font-size: clamp(1.875rem, 9vw, 3rem);
+    font-size: clamp(1.75rem, 8vw, 2rem);
   }
   .scene h2 + p {
     margin-inline: auto;
   }
   .moving .scene {
     padding: 0;
-    min-height: 64svh;
+    min-height: 55svh;
     scroll-margin-top: calc(4svh - 2rem);
     align-items: start;
   }
-  .moving .scene .wrap,
+  .moving .scene:not(.why) .wrap,
   .moving #overview .wrap {
-    padding: 0 0 36svh;
+    padding: 0 0 30svh;
+  }
+  .moving .scene.why {
+    min-height: 86svh;
+    align-items: center;
+    padding-block: 4rem 5rem;
   }
   .moving .scene .words {
     margin: 0;
@@ -114,12 +119,9 @@
   .moving .scene .words a {
     scroll-margin-block: 10svh 63svh;
   }
-  .moving .hero {
-    margin-bottom: max(-13svh, -27vw);
-  }
   .moving .stage .trace {
     height: 22%;
-    top: 61%;
+    top: 55%;
     width: 142%;
     max-width: none;
     left: -21%;
@@ -131,10 +133,7 @@
     z-index: 2;
   }
   .story.moving::after {
-    height: 50svh;
-  }
-  .moving .scene:not(.why) h2 {
-    font-size: clamp(1.875rem, min(9vw, 4.6svh), 3rem);
+    height: 57svh;
   }
   .scene .summary {
     line-height: 1.45;

@@ -37,12 +37,12 @@ npm run verify
 | `npm test`          | Test the most recent build in Chromium. Rebuild after editing. |
 | `npm run preview`   | Serve the production build locally.                            |
 
-The browser tests map the production URL to `dist/` and reject unexpected network requests. They cover keyboard and dialog behavior, responsive layouts, accessibility, reduced motion, currency rotation, and asset URLs. Set `SITE_BROWSER` to an existing compatible Chromium executable if needed.
+The browser tests map the production URL to `dist/` and reject unexpected network requests. They cover keyboard and dialog behavior, responsive layouts, accessibility, reduced motion, currency selection, and asset URLs. Set `SITE_BROWSER` to an existing compatible Chromium executable if needed.
 
 ## Where to make changes
 
 - [Home page](src/pages/index.astro) composes the narrative. Each [chapter](src/components/Chapter.astro) pairs copy with an original Android screenshot. Follow the [capture guide](CAPTURES.md) when updating screens. Keep personal exports, real financial data, and release keys out of the repository.
-- [Currency data](src/data/currencies.ts) derives active tender names at build time from CLDR. The [headline](src/components/Headline.astro) starts with the browser locale's region, falling back to the peso. There is no geolocation, stored preference, or analytics script.
+- [Currency data](src/data/currencies.ts) derives active tender names at build time from CLDR. The [headline](src/components/Headline.astro) starts with the browser locale's region, falling back to the peso. Activate the highlighted currency to cycle through names. Changes are instant with reduced motion. There is no geolocation, stored preference, or analytics script.
 - [Phone](src/components/Phone.astro) renders the handset in CSS 3D. [Motion](src/scripts/motion.ts) computes poses from scroll offsets. [Story](src/scripts/story.ts) measures the layout and updates transforms and opacity on demand. Preserve native scroll and the inline screenshots used without scripting or with reduced motion.
 - [Site layout](src/layouts/Site.astro) owns navigation and metadata. Astro handles imported asset URLs. Use [brand paths](src/data/brand.ts) for public assets. Update `public/share.jpg` at 1200 × 630 when the hero changes.
 

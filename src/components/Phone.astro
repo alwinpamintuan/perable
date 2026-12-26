@@ -6,7 +6,10 @@ import overview from '../assets/screens/overview.png';
 
 <div class="stage" aria-hidden="true">
   <div class="veil"></div>
-  <div class="atmosphere"></div>
+  <div class="atmosphere">
+    <div class="spending"></div>
+    <div class="balance"></div>
+  </div>
   <div class="rig">
     <div class="shadow"></div>
     <div class="handset">
@@ -123,7 +126,30 @@ import overview from '../assets/screens/overview.png';
   .atmosphere {
     width: 900px;
     height: 940px;
-    background: radial-gradient(ellipse closest-side, #45695c66, #365d5026 50%, transparent);
+    background: radial-gradient(ellipse closest-side, #36695494, #23493940 52%, transparent);
+  }
+  .atmosphere > div {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+  .spending {
+    background: radial-gradient(
+      ellipse closest-side,
+      #633237,
+      #3f2026df 41%,
+      #25171b73 65%,
+      transparent
+    );
+  }
+  .balance {
+    background: radial-gradient(
+      ellipse closest-side,
+      #2b5170,
+      #152f46df 41%,
+      #101d2b73 65%,
+      transparent
+    );
   }
   .rig {
     width: 320px;

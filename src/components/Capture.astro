@@ -28,4 +28,10 @@ const { image, alt } = Astro.props;
     border-radius: 10% / 4.7%;
     height: auto;
   }
+  @media (max-width: 50rem) {
+    .still {
+      width: min(68%, 19.5svh);
+      padding: 4px;
+    }
+  }
 </style>

@@ -22,10 +22,10 @@ const aspect = 688 / modelWidth;
 
 /** Reserve the copy, a gap above the device and clearance for mobile browser chrome. */
 export function mobileFrame(width: number, height: number, copyHeight: number) {
-  const top = Math.max(height * 0.34, copyHeight + height * 0.09);
+  const top = Math.max(height * 0.36, copyHeight + height * 0.105);
   const available = Math.max(0, height * 0.95 - top);
-  const deviceWidth = Math.min(available / aspect, width * 0.68, 320);
-  return { width: deviceWidth, y: top + available / 2 };
+  const deviceHeight = Math.min(available, height * 0.43, width * 0.68 * aspect);
+  return { width: deviceHeight / aspect, y: top + deviceHeight / 2 };
 }
 
 /** Resolve any native scroll offset directly, including reverse scroll and anchor jumps. */
@@ -41,7 +41,7 @@ export function transitionAt<T extends Keyframe>(
   const progress = clamp((scroll - from.at) / Math.max(1, to.at - from.at));
   const toCenter = !mobile && to.id === 'overview';
   // The hero and exit keep moving outside the regular turn window.
-  const canRest = index > 0 && from !== to;
+  const canRest = index > 0 && from !== to && !(mobile && from.id === 'why');
   const restingAt =
     canRest && progress <= turnStart
       ? from
@@ -59,6 +59,27 @@ export function poseAt(
   mobile: boolean,
 ) {
   const { from, to, index, progress, toCenter } = transition;
+  // On phones the receipt scrolls away with the hero. The first product
+  // screen follows its own copy into view, leaving the name reveal clear.
+  if (mobile && (from.id === 'hero' || from.id === 'why')) {
+    const entering = from.id === 'why';
+    const anchor = entering ? to : from;
+    const y = anchor.y + anchor.at - Math.max(start, scroll);
+    const [pitch, yaw, roll] = anchor.angles;
+    return {
+      x: anchor.x,
+      y,
+      pitch,
+      yaw,
+      roll,
+      scale: anchor.width / modelWidth,
+      screenTop: y - (anchor.width * aspect) / 2,
+      blend: entering ? 1 : 0,
+      arc: 0,
+      exit: 0,
+      opacity: entering ? smooth(progress / 0.3) : 1 - smooth((progress - 0.32) / 0.6),
+    };
+  }
   const turn = smooth((progress - turnStart) / (turnEnd - turnStart));
   const travel = toCenter ? smooth((progress - 0.79) / 0.21) : smooth((progress - 0.33) / 0.34);
   const arc = Math.sin(turn * Math.PI);
@@ -93,6 +114,7 @@ export function poseAt(
     blend,
     arc,
     exit,
+    opacity: 1,
     screenTop: y - (scale * modelWidth * aspect) / 2,
   };
 }

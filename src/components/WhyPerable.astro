@@ -18,7 +18,11 @@ import { brand } from '../data/brand';
         <strong style={{ '--wordmark': `url("${brand.wordmark}")` }}>
           <img src={brand.wordmark} alt="Perable" width="476" height="108" />
         </strong>{' '}
-        See the patterns in your spending. Discover what your money is telling you.
+        A parable told in numbers.
+      </p>
+      <p class="bridge">
+        A receipt tells you what you paid.
+        <span>Who was at the table changes what you spent.</span>
       </p>
     </div>
   </div>
@@ -60,24 +64,35 @@ import { brand } from '../data/brand';
   .why em,
   .why strong {
     display: block;
-    font-size: clamp(3rem, 5.2vw, 5.5rem);
+    font-size: clamp(2.625rem, min(4.25vw, 7svh), 4.5rem);
     line-height: 1.14;
     color: var(--text);
     letter-spacing: -0.03em;
     margin-bottom: 0.18em;
   }
   .why .name {
-    margin-top: 2.6rem;
+    margin-top: clamp(2rem, 5svh, 3.75rem);
+    color: var(--text);
+    font-weight: var(--medium);
   }
   .why strong {
     width: 4.45em;
     max-width: 100%;
     margin-bottom: 0.32em;
   }
+  .why .bridge {
+    max-width: 34ch;
+    text-wrap: balance;
+  }
+  .bridge span {
+    display: block;
+    text-wrap: balance;
+  }
   .why strong img {
     width: 100%;
     height: auto;
   }
+  :global(.story:not(.moving)) .why p,
   :global(.story:not(.moving)) .why strong {
     margin-inline: auto;
   }
@@ -99,23 +114,24 @@ import { brand } from '../data/brand';
 
   @media (max-width: 50rem) {
     .why h2 {
-      font-size: var(--control-size);
       margin: 0;
     }
     .why p {
-      margin-top: clamp(0.75rem, 1.85svh, 1.5rem);
-      line-height: 1.4;
+      margin: clamp(1.5rem, 4svh, 2.5rem) auto 0;
     }
     .why em,
     .why strong {
-      font-size: clamp(1.9rem, min(10vw, 4.75svh), 3rem);
-      margin: 0;
+      font-size: clamp(2rem, 8.5vw, 2.75rem);
+      margin: 0 auto 0.125em;
     }
     .why .name {
-      margin-top: clamp(1rem, 2.75svh, 2rem);
+      margin-top: clamp(2.25rem, 6svh, 3.25rem);
     }
     .why strong {
-      margin: 0 auto 0.32em;
+      margin-bottom: 0.375em;
+    }
+    .why .bridge {
+      max-width: 32ch;
     }
   }
 </style>
