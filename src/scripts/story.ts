@@ -1,7 +1,15 @@
 import { Euler } from 'three/src/math/Euler.js';
 import { Matrix4 } from 'three/src/math/Matrix4.js';
 
-import { clamp, smooth, mobileFrame, transitionAt, poseAt, type Keyframe } from './motion';
+import {
+  clamp,
+  smooth,
+  dockedFrame,
+  mobileFrame,
+  transitionAt,
+  poseAt,
+  type Keyframe,
+} from './motion';
 
 type Stop = Keyframe & {
   link: HTMLAnchorElement | null;
@@ -29,6 +37,7 @@ export function mountStory() {
   const why = [...story.querySelectorAll<HTMLElement>('.why p')];
   const chapters = [...story.querySelectorAll<HTMLElement>('[data-scene]')];
   const screens = [...phone.querySelectorAll('img')];
+  const copy = [...story.querySelectorAll<HTMLElement>('.scene:not(.why) .words')];
   const overview = screens[0].src;
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const compact = matchMedia('(max-width: 42rem)');
@@ -72,6 +81,16 @@ export function mountStory() {
     // All layout reads are confined to initial layout and resize.
     roll.style.transform = '';
     height = stage.offsetHeight;
+    // Measure once across chapters. A short caption must never move the phone.
+    const dock = zoomed
+      ? dockedFrame(story.clientWidth, height, Math.max(...copy.map((words) => words.offsetHeight)))
+      : null;
+    if (dock) {
+      story.style.setProperty('--reading-room', dock.top + 'px');
+      // Bring the bottom-aligned Books sheet into the visible glass.
+      const visible = ((innerHeight - dock.top) * 320) / dock.width;
+      rig.style.setProperty('--book-offset', Math.min(0, visible - 630) + 'px');
+    }
     start = story.getBoundingClientRect().top + scrollY;
     // Start in the left column even on displays much wider than the story.
     chartOffset = select('#overview .wrap').clientWidth * 0.24;
@@ -102,14 +121,20 @@ export function mountStory() {
       if (id === 'balances' || id === 'bills') stop.angles = [-2, 7, -2];
       if (id === 'privacy') stop.angles = [0, 0, 0];
       if (mobile && id !== 'hero') {
-        const text = section.querySelector('.words')?.getBoundingClientRect();
         const anchor = id === 'why' ? section.getBoundingClientRect().top + scrollY : top;
-        stop.at = anchor - height * 0.04;
+        // Native fragment navigation rounds its destination to a CSS pixel.
+        stop.at = dock && link ? Math.round(anchor) : anchor - height * 0.04;
         stop.x = story.clientWidth / 2;
-        const device = mobileFrame(story.clientWidth, height, text?.height ?? 0, zoomed);
+        const device =
+          dock ??
+          mobileFrame(
+            story.clientWidth,
+            height,
+            section.querySelector<HTMLElement>('.words')!.offsetHeight,
+          );
         stop.y = device.y;
         stop.width = device.width;
-        stop.angles = [0, left ? 4 : -4, 0];
+        stop.angles = [0, dock ? 0 : left ? 4 : -4, 0];
       }
       if (id === 'hero') {
         stop.at = Math.max(0, origin + art.height * 0.48 - height * (mobile ? 0.68 : 0.5));
@@ -158,20 +183,16 @@ export function mountStory() {
       yaw,
       roll: bank,
       blend,
-      turn,
       arc,
       exit,
-    } = poseAt(transition, scroll, start, height, mobile);
+    } = poseAt(transition, scroll, start, height, mobile, zoomed);
 
     rig.style.transform = `translate3d(${x}px,${y}px,0) scale(${scale}) translate(-50%,-50%)`;
     rig.style.opacity = String(opacity);
     if (mobile) veil.style.transform = 'translateY(' + (screenTop - height * 0.025) + 'px)';
-    // Follow the native Books sheet down the same handset and back on exit.
     const closeup = zoomed && index > 0;
     rig.classList.toggle('closeup', closeup);
     light.classList.toggle('closeup', closeup);
-    const books = (from.id === 'books' ? 1 - turn : 0) + (to.id === 'books' ? turn : 0);
-    phone.style.translate = closeup && books ? `0 ${-333 * books}px` : '';
     rotation.set(pitch * radians, yaw * radians, bank * radians);
     matrix.makeRotationFromEuler(rotation);
     phone.style.transform = 'perspective(4200px) matrix3d(' + matrix.elements.join(',') + ')';
@@ -198,6 +219,8 @@ export function mountStory() {
       const back = screens[1 - (index % 2)];
       if (front.src !== from.src) front.src = from.src;
       if (back.src !== to.src) back.src = to.src;
+      front.style.translate = zoomed && from.id === 'books' ? '0 var(--book-offset)' : '';
+      back.style.translate = zoomed && to.id === 'books' ? '0 var(--book-offset)' : '';
       chapter = from;
     }
     screens[1].style.opacity = String(index % 2 ? 1 - blend : blend);

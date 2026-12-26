@@ -48,12 +48,11 @@ test.describe('mobile handset close-ups', () => {
       await expect(page.locator('.handset:visible')).toHaveCount(1);
       // Wait for the native fragment scroll to settle before reversing.
       await expect
-        .poll(async () =>
-          Math.abs((await page.locator('#balances h2').boundingBox())!.y - height * 0.04),
-        )
+        .poll(async () => Math.abs((await page.locator('#balances').boundingBox())!.y))
         .toBeLessThan(1);
       const chapters = page.locator('.scene:has([data-capture])');
       await expect(chapters).toHaveCount(8);
+      const initial = (await rig.boundingBox())!;
       for (const section of await chapters.all()) {
         await section.evaluate(async (el) => {
           el.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -65,12 +64,13 @@ test.describe('mobile handset close-ups', () => {
         await expect(link).toBeInViewport({ ratio: 1 });
         const source = await link.evaluate((el) => (el as HTMLAnchorElement).href);
         const text = (await section.locator('.words').boundingBox())!;
-        const frame = (await rig.locator('.frame').boundingBox())!;
         const phone = (await rig.boundingBox())!;
-        expect(phone.width).toBeGreaterThan(width * 0.55);
-        expect(phone.width).toBeLessThanOrEqual(width * 0.81);
-        expect(frame.y).toBeGreaterThan(text.y + text.height);
-        expect(frame.y + frame.height).toBeLessThan(height);
+        expect(phone).toEqual(initial);
+        expect(phone.width).toBeGreaterThan(width * 0.79);
+        expect(phone.y).toBeGreaterThanOrEqual(height * 0.49);
+        expect(phone.y).toBeGreaterThan(text.y + text.height);
+        expect(phone.y + phone.height).toBeGreaterThan(height);
+        expect(Math.abs(text.y + text.height / 2 - phone.y / 2)).toBeLessThan(2);
         // The veil must hide the next chapter even if its box is in the viewport.
         const visibleHeadings = await page.locator('.scene h2').evaluateAll((headings) =>
           headings
@@ -84,9 +84,7 @@ test.describe('mobile handset close-ups', () => {
             .map((el) => el.closest('section')!.id),
         );
         expect(visibleHeadings).toEqual([await section.getAttribute('id')]);
-        if ((await section.getAttribute('id')) === 'balances')
-          expect(phone.width).toBeGreaterThan(width * 0.65);
-        await page.touchscreen.tap(width / 2, frame.y + frame.height / 2);
+        await page.touchscreen.tap(width / 2, (phone.y + height) / 2);
         const full = page.getByRole('dialog').locator('img');
         await expect(full).toHaveAttribute('src', source);
         await full.evaluate((img) => (img as HTMLImageElement).decode());
@@ -99,6 +97,32 @@ test.describe('mobile handset close-ups', () => {
       await expect(page.locator('#balances .still')).toBeVisible();
     });
   }
+
+  test('wheel and touch gestures over the glass scroll the document freely', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('./');
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator('#balances').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+    await expect(page.locator('.rig.closeup')).toBeVisible();
+    const rig = page.locator('.rig');
+    const before = await rig.boundingBox();
+    const start = await page.evaluate(() => scrollY);
+    await page.mouse.move(195, 640);
+    await page.mouse.wheel(0, 123);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(start + 123);
+    const session = await page.context().newCDPSession(page);
+    for (const y of [690, 660, 630, 600, 570]) {
+      await session.send('Input.dispatchTouchEvent', {
+        type: y === 690 ? 'touchStart' : 'touchMove',
+        touchPoints: [{ x: 195, y }],
+      });
+    }
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(start + 180);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    expect(await rig.boundingBox()).toEqual(before);
+    await expect(page.getByRole('dialog')).toBeHidden();
+  });
 
   test('changing layout restores the appropriate screen without a reload', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -122,8 +146,10 @@ test.describe('mobile handset close-ups', () => {
       await expect
         .poll(() =>
           page
-            .locator('.rig .handset')
-            .evaluate((el) => (el as HTMLElement).style.translate !== ''),
+            .locator('.rig .glass-face img')
+            .evaluateAll((images) =>
+              images.some((img) => (img as HTMLImageElement).style.translate !== ''),
+            ),
         )
         .toBe(width === 390);
     }

@@ -1,6 +1,6 @@
 # Product capture manifest
 
-All amounts and people shown are fictional. The Android screens are native PNGs in `src/assets/screens/`. Product copy sits outside the screens. The 3D handset and full-screen viewer share the original files. At widths up to 42rem, each chapter frames the top of the handset, except Books, which shows the switcher at the bottom. Check the moving frame in `Phone.astro` and the reduced-motion fallback in `Capture.astro` when updating a screen. Both ₱300 balances and the full Overview chart should remain legible. Tapping the handset opens the complete screen.
+All amounts and people shown are fictional. The Android screens are native PNGs in `src/assets/screens/`. Product copy sits outside the screens. The 3D handset and full-screen viewer share the original files. At widths up to 42rem the handset stays at the bottom of the viewport while the text scrolls above it. Books frames the bottom of its capture so the switcher stays visible. Check the placement in `story.ts` and the reduced-motion fallback in `Capture.astro` when updating a screen. Both ₱300 balances and the full Overview chart should remain legible. Tapping the handset opens the complete screen.
 
 ## Android reference
 

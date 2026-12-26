@@ -21,16 +21,21 @@ const modelWidth = 320;
 const aspect = 688 / modelWidth;
 
 /** Reserve the copy, a gap above the device and clearance for mobile browser chrome. */
-export function mobileFrame(width: number, height: number, copyHeight: number, closeup = false) {
+export function mobileFrame(width: number, height: number, copyHeight: number) {
   const top = Math.max(height * 0.36, copyHeight + height * 0.105);
   const available = Math.max(0, height * 0.95 - top);
-  if (closeup) {
-    // The camera sees the first 405px of the 320 × 688 model.
-    const zoom = Math.min(width * 0.8, 360, (available * modelWidth) / 405);
-    return { width: zoom, y: top + (zoom * aspect) / 2 };
-  }
   const deviceHeight = Math.min(available, height * 0.43, width * 0.68 * aspect);
   return { width: deviceHeight / aspect, y: top + deviceHeight / 2 };
+}
+
+/** One camera position for the entire phone story. Leave enough screen
+ * below the copy for both shared balances, even on shorter displays. */
+export function dockedFrame(width: number, height: number, tallestCopy: number) {
+  const maxWidth = Math.min(width * 0.9, 420);
+  const top = Math.max(height / 2, height - maxWidth * 1.2, tallestCopy + 44);
+  const visible = height - top;
+  const deviceWidth = Math.min(maxWidth, visible / 1.06);
+  return { top, width: deviceWidth, y: top + (deviceWidth * aspect) / 2 };
 }
 
 /** Resolve any native scroll offset directly, including reverse scroll and anchor jumps. */
@@ -62,6 +67,7 @@ export function poseAt(
   start: number,
   height: number,
   mobile: boolean,
+  docked = false,
 ) {
   const { from, to, index, progress, toCenter } = transition;
   // On phones the receipt scrolls away with the hero. The first product
@@ -80,7 +86,6 @@ export function poseAt(
       scale: anchor.width / modelWidth,
       screenTop: y - (anchor.width * aspect) / 2,
       blend: entering ? 1 : 0,
-      turn: 0,
       arc: 0,
       exit: 0,
       opacity: entering ? smooth(progress / 0.3) : 1 - smooth((progress - 0.32) / 0.6),
@@ -89,7 +94,7 @@ export function poseAt(
   const turn = smooth((progress - turnStart) / (turnEnd - turnStart));
   const travel = toCenter ? smooth((progress - 0.79) / 0.21) : smooth((progress - 0.33) / 0.34);
   const arc = Math.sin(turn * Math.PI);
-  const exit = from === to ? smooth((scroll - from.at) / (height * 0.65)) : 0;
+  const exit = from === to && !docked ? smooth((scroll - from.at) / (height * 0.65)) : 0;
   const x = mix(from.x, to.x, travel);
   // Sweep under the Overview heading while it moves in from the left.
   const sweep = toCenter ? Math.sin(Math.PI * travel) : 0;
@@ -98,7 +103,7 @@ export function poseAt(
     mix(from.y, to.y, toCenter ? travel : turn) +
     Math.max(0, from.at - scroll) -
     Math.max(0, start - scroll) -
-    arc * (mobile ? 6 : 14) +
+    arc * (docked ? 0 : mobile ? 6 : 14) +
     dip;
   // The chart crossing happens after the turn. Pull back during the dip
   // so the bottom edge of the phone stays inside the viewport.
@@ -107,7 +112,8 @@ export function poseAt(
     (mix(from.width, to.width, turn) / modelWidth) * (1 - exit * 0.25) * (1 - crossover);
   const pitch = mix(from.angles[0], to.angles[0], turn);
   const yaw =
-    mix(from.angles[1], to.angles[1], turn) + arc * (mobile ? 9 : 18) * (index % 2 ? -1 : 1);
+    mix(from.angles[1], to.angles[1], turn) +
+    arc * (docked ? 5 : mobile ? 9 : 18) * (index % 2 ? -1 : 1);
   const roll = mix(from.angles[2], to.angles[2], turn);
   const blend = smooth((progress - 0.43) / 0.14);
   return {
@@ -118,7 +124,6 @@ export function poseAt(
     yaw,
     roll,
     blend,
-    turn,
     arc,
     exit,
     opacity: 1,

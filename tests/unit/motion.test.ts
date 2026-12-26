@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mobileFrame, transitionAt, poseAt, type Keyframe } from '../../src/scripts/motion.ts';
+import {
+  dockedFrame,
+  mobileFrame,
+  transitionAt,
+  poseAt,
+  type Keyframe,
+} from '../../src/scripts/motion.ts';
 
 const stops: Keyframe[] = ['hero', 'why', 'overview', 'ledger', 'privacy'].map((id, i) => ({
   id,
@@ -74,15 +80,30 @@ test('the tablet frame keeps the entire phone below the copy', () => {
   }
 });
 
-test('zoom keeps the original anchor and reserves the visible part of the phone', () => {
-  const normal = mobileFrame(390, 844, 210);
-  const zoom = mobileFrame(390, 844, 210, true);
-  const top = (frame: typeof zoom) => frame.y - (frame.width * 688) / 640;
-  assert.ok(zoom.width > normal.width * 1.8);
-  assert.ok(Math.abs(top(normal) - top(zoom)) < 0.01);
-  for (const copyHeight of [165, 210, 250]) {
-    const frame = mobileFrame(320, 568, copyHeight, true);
-    assert.ok(top(frame) > copyHeight + 568 * 0.09);
-    assert.ok(top(frame) + (frame.width * 405) / 320 <= 568 * 0.95 + 0.01);
+test('the dock keeps the phone still and shows both balances down to the bottom edge', () => {
+  for (const [width, height, copy] of [
+    [320, 568, 250],
+    [390, 714, 210],
+    [390, 844, 210],
+    [430, 932, 205],
+  ]) {
+    const dock = dockedFrame(width, height, copy);
+    assert.ok(dock.top >= height / 2);
+    assert.ok(dock.top >= copy + 44);
+    assert.ok(dock.width >= width * 0.8);
+    assert.ok(dock.top + dock.width * 1.05 < height);
+    const route = ['features', 'balances', 'books', 'privacy'].map((id, i) => ({
+      ...stops[i],
+      id,
+      x: width / 2,
+      y: dock.y,
+      width: dock.width,
+    }));
+    for (let scroll = 0; scroll <= 3300; scroll += 10) {
+      const pose = poseAt(transitionAt(route, scroll, true), scroll, 0, height, true, true);
+      assert.ok(Math.abs(pose.screenTop - dock.top) < 0.01);
+      assert.equal(pose.x, width / 2);
+      assert.ok(pose.screenTop + pose.scale * 688 > height);
+    }
   }
 });

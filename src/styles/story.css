@@ -141,6 +141,28 @@
   }
 }
 @media (max-width: 42rem) {
+  /* Normal document scrolling carries the copy above a single sticky device. */
+  .moving .scene:not(.why) {
+    scroll-margin-top: -2rem;
+    min-height: calc(var(--reading-room) + 5svh);
+  }
+  .moving .scene:not(.why) .wrap,
+  .moving #overview .wrap {
+    padding: 0;
+    min-height: var(--reading-room);
+    justify-content: center;
+  }
+  .moving .scene .words a {
+    scroll-margin-block: 10svh 55svh;
+  }
+  .story.moving::after {
+    /* Keep the fade beyond the viewport until the last chapter leaves. */
+    position: relative;
+    z-index: 4;
+    pointer-events: none;
+    height: calc(100dvh + 9svh - var(--reading-room));
+    background: linear-gradient(transparent calc(100% - 14svh), var(--ink));
+  }
   .story:not(.moving) .scene:not(.why) {
     padding-block: 1.625rem;
     scroll-margin-top: -1.25rem;
