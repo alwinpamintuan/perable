@@ -72,10 +72,10 @@ const { id, image, alt, label, reverse } = Astro.props;
     }
   }
   @media (max-width: 42rem) {
-    .words {
+    :global(.story:not(.moving)) .words {
       display: contents;
     }
-    .words a {
+    :global(.story:not(.moving)) .words a {
       order: 1;
       font-size: var(--caption-size);
       margin-top: 0;

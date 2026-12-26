@@ -141,7 +141,7 @@
   }
 }
 @media (max-width: 42rem) {
-  .scene:not(.why) {
+  .story:not(.moving) .scene:not(.why) {
     padding-block: 1.625rem;
     scroll-margin-top: -1.25rem;
   }

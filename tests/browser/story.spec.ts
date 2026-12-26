@@ -38,37 +38,65 @@ test.describe('mobile handset close-ups', () => {
     [390, 714],
     [430, 932],
   ]) {
-    test('zoomed phones and original captures at ' + width, async ({ page }) => {
+    test('one zoomed handset follows the active chapter at ' + width, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.goto('./#balances');
       await page.evaluate(() => document.fonts.ready);
-      await expect(page.locator('.stage')).toBeHidden();
-      await expect(page.locator('#balances [data-preview]')).toBeInViewport({ ratio: 1 });
-      if (height >= 714) await expect(page.locator('#overview h2')).toBeInViewport({ ratio: 1 });
-
-      const details = page.locator('[data-preview]');
-      await expect(details).toHaveCount(8);
-      for (const detail of await details.all()) {
-        await detail.scrollIntoViewIfNeeded();
-        const box = (await detail.boundingBox())!;
-        const phone = (await detail.locator('.handset').boundingBox())!;
-        expect(phone.width).toBeGreaterThan(width * 0.72);
-        expect(phone.width).toBeLessThan(width);
-        expect(box.height).toBeLessThan(width);
-        expect(box.height).toBeLessThan(phone.height * 0.65);
-        const source = await detail.evaluate((el) => (el as HTMLAnchorElement).href);
-        await detail.tap();
+      const rig = page.locator('.rig');
+      await expect(rig).toBeVisible();
+      await expect(page.locator('.handset:visible')).toHaveCount(1);
+      // Wait for the native fragment scroll to settle before reversing.
+      await expect
+        .poll(async () =>
+          Math.abs((await page.locator('#balances h2').boundingBox())!.y - height * 0.04),
+        )
+        .toBeLessThan(1);
+      const chapters = page.locator('.scene:has([data-capture])');
+      await expect(chapters).toHaveCount(8);
+      for (const section of await chapters.all()) {
+        await section.evaluate(async (el) => {
+          el.scrollIntoView({ block: 'start', behavior: 'instant' });
+          await new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          );
+        });
+        const link = section.locator('[data-capture]');
+        await expect(link).toBeInViewport({ ratio: 1 });
+        const source = await link.evaluate((el) => (el as HTMLAnchorElement).href);
+        const text = (await section.locator('.words').boundingBox())!;
+        const frame = (await rig.locator('.frame').boundingBox())!;
+        const phone = (await rig.boundingBox())!;
+        expect(phone.width).toBeGreaterThan(width * 0.55);
+        expect(phone.width).toBeLessThanOrEqual(width * 0.81);
+        expect(frame.y).toBeGreaterThan(text.y + text.height);
+        expect(frame.y + frame.height).toBeLessThan(height);
+        // The veil must hide the next chapter even if its box is in the viewport.
+        const visibleHeadings = await page.locator('.scene h2').evaluateAll((headings) =>
+          headings
+            .filter((el) => {
+              const bounds = el.getBoundingClientRect();
+              return (
+                bounds.top >= 0 &&
+                bounds.bottom < document.querySelector('.veil')!.getBoundingClientRect().top
+              );
+            })
+            .map((el) => el.closest('section')!.id),
+        );
+        expect(visibleHeadings).toEqual([await section.getAttribute('id')]);
+        if ((await section.getAttribute('id')) === 'balances')
+          expect(phone.width).toBeGreaterThan(width * 0.65);
+        await page.touchscreen.tap(width / 2, frame.y + frame.height / 2);
         const full = page.getByRole('dialog').locator('img');
         await expect(full).toHaveAttribute('src', source);
         await full.evaluate((img) => (img as HTMLImageElement).decode());
         await expect(full).toBeInViewport({ ratio: 1 });
         await page.getByRole('button', { name: 'Close screenshot' }).tap();
-        await expect(page.locator('a[data-capture]:focus')).toHaveJSProperty('href', source);
+        await expect(link).toBeFocused();
       }
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await expect(page.locator('.stage')).toBeHidden();
-      await expect(details.first()).toBeVisible();
+      await expect(page.locator('#balances .still')).toBeVisible();
     });
   }
 
@@ -77,13 +105,28 @@ test.describe('mobile handset close-ups', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./#why');
     await expect(page.locator('#why .bridge')).toBeInViewport({ ratio: 1 });
-    await expect(page.locator('.stage')).toBeHidden();
-    await page.setViewportSize({ width: 1440, height: 980 });
-    await expect(page.locator('.stage')).toBeVisible();
-    await expect(page.locator('#balances .still')).toBeHidden();
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator('.stage')).toBeHidden();
-    await expect(page.locator('#balances .still')).toBeVisible();
+    await expect(page.locator('.rig')).toHaveCSS('opacity', '0');
+    for (const [width, height] of [
+      [390, 844],
+      [1440, 980],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page
+        .locator('#books')
+        .evaluate((el) =>
+          el.scrollIntoView({ behavior: 'instant', block: innerWidth <= 672 ? 'start' : 'center' }),
+        );
+      await expect(page.locator('.stage')).toBeVisible();
+      await expect(page.locator('.rig.closeup')).toHaveCount(width === 390 ? 1 : 0);
+      await expect
+        .poll(() =>
+          page
+            .locator('.rig .handset')
+            .evaluate((el) => (el as HTMLElement).style.translate !== ''),
+        )
+        .toBe(width === 390);
+    }
   });
 });
 
@@ -93,6 +136,8 @@ test.describe('scroll-driven phone', () => {
   for (const [width, height] of [
     [1440, 980],
     [768, 1024],
+    [390, 844],
+    [360, 660],
   ]) {
     test('native scroll, keyboard and reversible screens at ' + width, async ({ page }) => {
       await page.setViewportSize({ width, height });
@@ -128,7 +173,7 @@ test.describe('scroll-driven phone', () => {
       const split = await at('#features');
       expect(split).not.toBe(hero);
       await at('#balances');
-      await page.locator('.rig .glass-face').click();
+      await page.locator('.rig .glass-face').click({ position: { x: 70, y: 90 } });
       await expect(page.getByRole('dialog')).toHaveAccessibleName('Shared balances on Android');
       await page.keyboard.press('Escape');
       await expect(page.locator('#balances [data-capture]')).toBeFocused();

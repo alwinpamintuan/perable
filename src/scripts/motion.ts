@@ -21,9 +21,14 @@ const modelWidth = 320;
 const aspect = 688 / modelWidth;
 
 /** Reserve the copy, a gap above the device and clearance for mobile browser chrome. */
-export function mobileFrame(width: number, height: number, copyHeight: number) {
+export function mobileFrame(width: number, height: number, copyHeight: number, closeup = false) {
   const top = Math.max(height * 0.36, copyHeight + height * 0.105);
   const available = Math.max(0, height * 0.95 - top);
+  if (closeup) {
+    // The camera sees the first 405px of the 320 × 688 model.
+    const zoom = Math.min(width * 0.8, 360, (available * modelWidth) / 405);
+    return { width: zoom, y: top + (zoom * aspect) / 2 };
+  }
   const deviceHeight = Math.min(available, height * 0.43, width * 0.68 * aspect);
   return { width: deviceHeight / aspect, y: top + deviceHeight / 2 };
 }
@@ -75,6 +80,7 @@ export function poseAt(
       scale: anchor.width / modelWidth,
       screenTop: y - (anchor.width * aspect) / 2,
       blend: entering ? 1 : 0,
+      turn: 0,
       arc: 0,
       exit: 0,
       opacity: entering ? smooth(progress / 0.3) : 1 - smooth((progress - 0.32) / 0.6),
@@ -112,6 +118,7 @@ export function poseAt(
     yaw,
     roll,
     blend,
+    turn,
     arc,
     exit,
     opacity: 1,

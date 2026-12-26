@@ -39,6 +39,7 @@ export function mountStory() {
   let active: HTMLAnchorElement | null = null;
   let art: DOMRect;
   let mobile = false;
+  let zoomed = false;
   let height = 0;
   let bottom = 0;
   let start = 0;
@@ -52,11 +53,12 @@ export function mountStory() {
 
   function measure() {
     mobile = narrow.matches;
+    zoomed = compact.matches;
     const font = parseFloat(getComputedStyle(document.documentElement).fontSize);
     // Use the small viewport so collapsing browser chrome can't switch the
     // layout while someone is reading on a phone.
     const smallHeight = parseFloat(getComputedStyle(stage).height);
-    const enabled = !compact.matches && motion.matches && font <= 18 && smallHeight >= 650;
+    const enabled = motion.matches && font <= 18 && smallHeight >= (zoomed ? 560 : 650);
     story.classList.toggle('moving', enabled);
     // On a narrow screen the trace sits behind the pinned handset.
     const chartParent = enabled && mobile ? stage : chartSection;
@@ -104,7 +106,7 @@ export function mountStory() {
         const anchor = id === 'why' ? section.getBoundingClientRect().top + scrollY : top;
         stop.at = anchor - height * 0.04;
         stop.x = story.clientWidth / 2;
-        const device = mobileFrame(story.clientWidth, height, text?.height ?? 0);
+        const device = mobileFrame(story.clientWidth, height, text?.height ?? 0, zoomed);
         stop.y = device.y;
         stop.width = device.width;
         stop.angles = [0, left ? 4 : -4, 0];
@@ -156,6 +158,7 @@ export function mountStory() {
       yaw,
       roll: bank,
       blend,
+      turn,
       arc,
       exit,
     } = poseAt(transition, scroll, start, height, mobile);
@@ -163,6 +166,12 @@ export function mountStory() {
     rig.style.transform = `translate3d(${x}px,${y}px,0) scale(${scale}) translate(-50%,-50%)`;
     rig.style.opacity = String(opacity);
     if (mobile) veil.style.transform = 'translateY(' + (screenTop - height * 0.025) + 'px)';
+    // Follow the native Books sheet down the same handset and back on exit.
+    const closeup = zoomed && index > 0;
+    rig.classList.toggle('closeup', closeup);
+    light.classList.toggle('closeup', closeup);
+    const books = (from.id === 'books' ? 1 - turn : 0) + (to.id === 'books' ? turn : 0);
+    phone.style.translate = closeup && books ? `0 ${-333 * books}px` : '';
     rotation.set(pitch * radians, yaw * radians, bank * radians);
     matrix.makeRotationFromEuler(rotation);
     phone.style.transform = 'perspective(4200px) matrix3d(' + matrix.elements.join(',') + ')';
@@ -177,9 +186,9 @@ export function mountStory() {
       'translate3d(' +
       (x - yaw * 2) +
       'px,' +
-      (y + arc * 68) +
+      (y + arc * 68 - (closeup ? scale * 165 : 0)) +
       'px,0) scale(' +
-      scale +
+      (closeup ? scale * 0.66 : scale) +
       ') translate(-50%,-50%)';
 
     // Alternate the two planes so crossing a chapter boundary never clears

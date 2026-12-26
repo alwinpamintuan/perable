@@ -64,12 +64,25 @@ test('mobile name reveal clears the screen and the phone enters with the first f
   assert.equal(pose(2000, true).opacity, 1);
 });
 
-test('mobile phone gives copy priority and stays compact', () => {
+test('the tablet frame keeps the entire phone below the copy', () => {
   for (const copy of [160, 250, 420]) {
     const frame = mobileFrame(390, 714, copy);
     const half = (frame.width * 688) / 320 / 2;
     assert.ok(half * 2 <= 714 * 0.45);
     assert.ok(frame.y - half > copy + 714 * 0.09);
     assert.ok(frame.y + half <= 714 * 0.95);
+  }
+});
+
+test('zoom keeps the original anchor and reserves the visible part of the phone', () => {
+  const normal = mobileFrame(390, 844, 210);
+  const zoom = mobileFrame(390, 844, 210, true);
+  const top = (frame: typeof zoom) => frame.y - (frame.width * 688) / 640;
+  assert.ok(zoom.width > normal.width * 1.8);
+  assert.ok(Math.abs(top(normal) - top(zoom)) < 0.01);
+  for (const copyHeight of [165, 210, 250]) {
+    const frame = mobileFrame(320, 568, copyHeight, true);
+    assert.ok(top(frame) > copyHeight + 568 * 0.09);
+    assert.ok(top(frame) + (frame.width * 405) / 320 <= 568 * 0.95 + 0.01);
   }
 });

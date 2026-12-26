@@ -13,7 +13,9 @@ import overview from '../assets/screens/overview.png';
   </div>
   <div class="rig">
     <div class="shadow"></div>
-    <Handset image={overview} animated />
+    <div class="frame">
+      <Handset image={overview} animated />
+    </div>
   </div>
   <div class="paper">
     <Image
@@ -100,6 +102,9 @@ import overview from '../assets/screens/overview.png';
     height: 940px;
     background: radial-gradient(ellipse closest-side, #36695494, #23493940 52%, transparent);
   }
+  .atmosphere.closeup {
+    mask-image: linear-gradient(transparent 20%, black 32%);
+  }
   .atmosphere > div {
     position: absolute;
     inset: 0;
@@ -126,6 +131,24 @@ import overview from '../assets/screens/overview.png';
   .rig {
     width: 320px;
     height: 688px;
+  }
+  .frame {
+    position: absolute;
+    inset: 0;
+  }
+  /* Mask the same moving handset, leaving room for its metal edges as it turns. */
+  .closeup .frame {
+    inset: -20px -60px auto;
+    height: 425px;
+    overflow: clip;
+    mask-image: linear-gradient(transparent, black 16px, black 370px, transparent 425px);
+  }
+  .closeup .frame :global(.handset) {
+    inset: 20px 60px auto;
+    height: 688px;
+  }
+  .closeup .shadow {
+    display: none;
   }
   .shadow {
     position: absolute;

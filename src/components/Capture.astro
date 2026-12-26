@@ -80,27 +80,4 @@ const { image, alt } = Astro.props;
       object-position: center bottom;
     }
   }
-  @media (max-width: 42rem) and (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: view()) {
-      .still {
-        view-timeline-name: --phone;
-      }
-      .model {
-        animation: turn linear both;
-        animation-timeline: --phone;
-      }
-      @keyframes turn {
-        from {
-          rotate: y 9deg;
-        }
-        35%,
-        65% {
-          rotate: y 0deg;
-        }
-        to {
-          rotate: y -9deg;
-        }
-      }
-    }
-  }
 </style>
