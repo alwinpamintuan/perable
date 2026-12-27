@@ -176,6 +176,14 @@ test.describe('mobile handset close-ups', () => {
     await move(0);
     await expect(page.locator('#books h2')).toHaveCSS('opacity', '1');
     await expect(privacy).toHaveCSS('opacity', '1');
+    // This is the fully decoded path. The stalled path has a separate test
+    // requiring a matte placeholder and no later replay of the unmasked Ledger.
+    await page
+      .locator('.rig img[data-screen-plane]')
+      .evaluateAll(async (images) =>
+        Promise.all(images.map((image) => (image as HTMLImageElement).decode())),
+      );
+    await expect(unmasked).toHaveAttribute('data-decoded', '');
     await move(0.65);
     await expect(unmasked).toHaveCSS('opacity', '1');
     await expect(unmasked).toHaveCSS('background-image', /ledger.*webp/);

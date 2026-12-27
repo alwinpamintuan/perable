@@ -10,6 +10,7 @@ import {
   type StoryDOM,
 } from './story-dom';
 import { measureStoryLayout, type StoryLayout, type StoryStop } from './story-layout';
+import { imageReadiness } from './image-readiness';
 import type { ScenePolicy } from '../data/story-scenes';
 
 const radians = Math.PI / 180;
@@ -31,6 +32,7 @@ export function mountStory() {
     stage,
     rig,
     phone,
+    glass,
     reflection,
     veil,
     light,
@@ -65,6 +67,15 @@ export function mountStory() {
   let restingAt: StoryStop | undefined;
   let chapter: StoryStop | undefined;
   let failed = false;
+  let screenDirty = true;
+  let suppressMask = false;
+  const invalidateScreen = () => {
+    screenDirty = true;
+    if (layout && !failed && !frame && !measureFrame) frame = requestAnimationFrame(render);
+  };
+  const planes = screens.map((image) => imageReadiness(image, invalidateScreen));
+  const ledgerImage = new Image();
+  const ledgerPlane = imageReadiness(ledgerImage, invalidateScreen);
 
   function disableMotion() {
     if (frame) cancelAnimationFrame(frame);
@@ -74,6 +85,10 @@ export function mountStory() {
     restingAt = undefined;
     lastScroll = -1;
     lift = 0;
+    screenDirty = true;
+    suppressMask = false;
+    for (const plane of [...planes, ledgerPlane]) plane.reset();
+    ledgerImage.removeAttribute('src');
     const enhanced = !!layout || story.classList.contains('moving');
     layout = undefined;
     if (enhanced) restoreStatic();
@@ -149,7 +164,9 @@ export function mountStory() {
     const { stops, mobile, zoomed, bottom, start, height, viewportHeight, overviewIndex, pending } =
       currentLayout;
     const scroll = zoomed ? scrollY : Math.min(scrollY, bottom);
-    if (scroll === lastScroll) return;
+    if (scroll === lastScroll && !screenDirty) return;
+    const updateScreen = screenDirty;
+    screenDirty = false;
     const previous = lastScroll;
     lastScroll = scroll;
     // Refresh each independent plane on entry, while moving and once on
@@ -167,7 +184,7 @@ export function mountStory() {
     const transition = transitionAt(stops, scroll, mobile);
     const { from, to, index } = transition;
     const resting = transition.restingAt && transition.restingAt === restingAt && chapter === from;
-    if (resting && !pending.length) return;
+    if (resting && !pending.length && !updateScreen) return;
     restingAt = transition.restingAt;
     const {
       x,
@@ -196,7 +213,7 @@ export function mountStory() {
         words.dataset.entry = previous < 0 || edge >= bottom ? 'read' : 'enter';
       }
     }
-    if (resting) return;
+    if (resting && !updateScreen) return;
     rig.style.transform = `translate3d(${x}px,${y}px,0) scale(${scale}) translate(-50%,-50%)`;
     const departure = zoomed ? smooth((scroll - bottom) / (height * 0.55)) : 0;
     const visibility = opacity * (1 - departure);
@@ -232,34 +249,61 @@ export function mountStory() {
       (closeup ? scale * 0.66 : scale) +
       ') translate(-50%,-50%)';
 
-    // Alternate the two planes so crossing a chapter boundary never clears
-    // the visible image. Fit the shorter Books capture without stretching it.
+    // Assign current and next assets only. A src attribute does not mean
+    // those pixels are decoded or even from that URL.
+    const front = index % 2;
+    const back = 1 - front;
+    planes[front].assign(from.src);
+    planes[back].assign(to.src);
     if (chapter !== from) {
-      const front = screens[index % 2];
-      const back = screens[1 - (index % 2)];
-      if (front.src !== from.src) front.src = from.src;
-      if (back.src !== to.src) back.src = to.src;
-      front.style.translate = zoomed && from.policy.role === 'books' ? '0 var(--book-offset)' : '';
-      back.style.translate = zoomed && to.policy.role === 'books' ? '0 var(--book-offset)' : '';
+      screens[front].style.translate =
+        zoomed && from.policy.role === 'books' ? '0 var(--book-offset)' : '';
+      screens[back].style.translate =
+        zoomed && to.policy.role === 'books' ? '0 var(--book-offset)' : '';
       chapter = from;
     }
-    // Let the mobile crossfade finish even if the user pauses halfway
-    // through a turn. The rotation itself always tracks the scroll position.
-    const screenBlend = closeup ? Math.round(blend) : blend;
-    screens[1].style.opacity = String(index % 2 ? 1 - screenBlend : screenBlend);
-    // Return to the same Ledger briefly, then hide its amounts using the
-    // matching native capture. A direct jump always lands concealed.
-    const beforeMask =
-      closeup &&
-      to.policy.role === 'privacy' &&
-      from !== to &&
-      blend >= 0.5 &&
-      transition.progress < 0.75;
+    const dominant = blend < 0.5 ? front : back;
+    const selected = blend < 0.5 ? from : to;
+    const ready = planes.map((plane) => plane.state === 'ready');
+    // The short unmask beat needs the actual concealed screen and Ledger
+    // decoded before it starts. When a slow asset blocked this beat, never
+    // replay the unmasked image as an asynchronous completion arrives.
+    const privacyTurn = closeup && to.policy.role === 'privacy' && from !== to;
+    if (privacyTurn) ledgerPlane.assign(ledgerDisplay);
+    if (!privacyTurn || blend < 0.5) suppressMask = false;
+    const ledgerReady = privacyTurn && ledgerPlane.state === 'ready';
+    openLedger.toggleAttribute('data-decoded', ledgerReady);
+    const wantsMask = privacyTurn && blend >= 0.5 && transition.progress < 0.75;
+    if (wantsMask && (!ready[dominant] || !ledgerReady)) suppressMask = true;
+    const beforeMask = wantsMask && !suppressMask && ready[dominant] && ledgerReady;
     if (beforeMask && !openLedger.style.backgroundImage)
       openLedger.style.backgroundImage = `url("${ledgerDisplay}")`;
+
+    const wasBlocked = glass.hasAttribute('data-preview-state');
+    const bothReady = ready.every(Boolean);
+    if (!ready[dominant]) {
+      glass.dataset.previewState =
+        planes[dominant].state === 'unavailable' ? 'unavailable' : 'loading';
+    } else {
+      delete glass.dataset.previewState;
+    }
+    // Never crossfade a stale or undecoded plane. Restoring a preview after
+    // a blocked frame is instant; ordinary decoded turns retain their blend.
+    rig.classList.toggle('preview-instant', wasBlocked || !bothReady);
+    for (let index = 0; index < screens.length; index++) {
+      screens[index].style.visibility = ready[index] && ready[dominant] ? '' : 'hidden';
+    }
+    const screenBlend = bothReady
+      ? closeup
+        ? Math.round(blend)
+        : blend
+      : dominant === back
+        ? 1
+        : 0;
+    screens[1].style.opacity = String(front ? 1 - screenBlend : screenBlend);
     openLedger.style.opacity = beforeMask ? '1' : '0';
-    const current = beforeMask ? ledger : (blend < 0.5 ? from : to).link;
-    active = visibility > 0.5 ? current : null;
+    const current = beforeMask ? ledger : selected.link;
+    active = visibility > 0.5 && ready[dominant] ? current : null;
     rig.classList.toggle('inspect', !!active);
   }
 

@@ -1,6 +1,14 @@
 <dialog aria-label="Android screenshot" data-lightbox>
   <figure>
-    <img alt="" />
+    <div class="screenshot-frame" data-screenshot-state="loading">
+      <img alt="" />
+      <div class="screenshot-status">
+        <p id="screenshot-status" role="status" aria-live="polite"></p>
+        <a class="original-link" hidden>
+          Open original image
+        </a>
+      </div>
+    </div>
     <button type="button" class="glass" aria-label="Close screenshot">
       <svg
         width="22"
@@ -16,25 +24,67 @@
   </figure>
 </dialog>
 <script>
+  import { imageReadiness } from '../scripts/image-readiness';
   const dialog = document.querySelector<HTMLDialogElement>('dialog[data-lightbox]');
   const full = dialog?.querySelector('img');
   const close = dialog?.querySelector('button');
+  const screenshot = dialog?.querySelector<HTMLElement>('.screenshot-frame');
+  const status = dialog?.querySelector<HTMLElement>('[role="status"]');
+  const original = dialog?.querySelector<HTMLAnchorElement>('.original-link');
 
   // Keep native screenshot links if this enhancement cannot open a modal.
-  if (dialog && full && close && typeof dialog.showModal === 'function') {
-    function open(link: HTMLAnchorElement): boolean {
-      if (!dialog || !full || !link.getAttribute('href')) return false;
-      full.src = link.href;
+  if (
+    dialog &&
+    full &&
+    close &&
+    screenshot &&
+    status &&
+    original &&
+    typeof dialog.showModal === 'function'
+  ) {
+    let opener: HTMLAnchorElement | undefined;
+    const readiness = imageReadiness(full, () => {
+      if (!dialog.open) return;
+      if (readiness.state === 'ready') {
+        screenshot.dataset.screenshotState = 'ready';
+        status.textContent = '';
+        dialog.removeAttribute('aria-describedby');
+        original.hidden = true;
+      } else if (readiness.state === 'unavailable') {
+        screenshot.dataset.screenshotState = 'unavailable';
+        status.textContent = 'Screenshot unavailable.';
+        original.hidden = false;
+      }
+    });
+    const open = (link: HTMLAnchorElement): boolean => {
+      if (!link.getAttribute('href')) return false;
+      const width = Number(link.dataset.captureWidth);
+      const height = Number(link.dataset.captureHeight);
+      if (![width, height].every((value) => Number.isFinite(value) && value > 0)) return false;
+      readiness.reset();
+      full.removeAttribute('src');
       full.alt = link.dataset.alt ?? '';
+      screenshot.style.setProperty('--capture-width', width + 'px');
+      screenshot.style.setProperty('--capture-height', height + 'px');
+      screenshot.style.setProperty('--capture-ratio', String(width / height));
+      screenshot.dataset.screenshotState = 'loading';
+      status.textContent = 'Loading screenshot…';
+      dialog.setAttribute('aria-describedby', status.id);
+      original.href = link.href;
+      original.hidden = true;
       dialog.setAttribute('aria-label', (link.dataset.capture ?? 'Screenshot') + ' on Android');
       link.focus({ preventScroll: true });
       try {
         dialog.showModal();
-        return true;
       } catch {
+        status.textContent = '';
+        dialog.removeAttribute('aria-describedby');
         return false;
       }
-    }
+      opener = link;
+      readiness.assign(link.href);
+      return true;
+    };
     function modified(event: MouseEvent) {
       return event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
     }
@@ -56,6 +106,28 @@
     close.addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      // A close event from an earlier opening must not clear a reopened dialog.
+      if (dialog.open) return;
+      readiness.reset();
+      full.removeAttribute('src');
+      status.textContent = '';
+      dialog.removeAttribute('aria-describedby');
+      original.hidden = true;
+      // Native dialog close normally restores focus. Don't steal it from
+      // another chapter the reader has already focused before this event.
+      const focused = document.activeElement;
+      if (
+        opener?.isConnected &&
+        (!focused ||
+          focused === document.body ||
+          focused === document.documentElement ||
+          dialog.contains(focused))
+      ) {
+        opener.focus({ preventScroll: true });
+      }
+      opener = undefined;
     });
   }
 </script>
@@ -87,12 +159,61 @@
     margin: 5px;
     transition: transform 150ms var(--ease);
   }
-  img {
-    max-height: calc(100dvh - 6rem);
-    max-width: 96vw;
-    width: auto;
+  .screenshot-frame {
+    --capture-width: 440px;
+    --capture-height: 977px;
+    --capture-ratio: 0.45;
+    position: relative;
+    /* Keep the original image's content area and its 1px frame identical. */
+    width: min(
+      calc(var(--capture-width) + 2px),
+      96vw,
+      calc((100dvh - 6rem - 2px) * var(--capture-ratio) + 2px)
+    );
+    height: min(
+      calc(var(--capture-height) + 2px),
+      calc((96vw - 2px) / var(--capture-ratio) + 2px),
+      calc(100dvh - 6rem)
+    );
     border-radius: 1.6rem;
     border: 1px solid #ffffff30;
+    overflow: hidden;
+  }
+  .screenshot-frame:not([data-screenshot-state='ready']) {
+    background: #19191c;
+  }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .screenshot-status {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    padding: 1.25rem;
+    gap: 0.75rem;
+    text-align: center;
+  }
+  .screenshot-status p {
+    font-size: var(--caption-size);
+    color: var(--text);
+  }
+  .original-link:not([hidden]) {
+    font-size: var(--caption-size);
+    min-height: 44px;
+    display: grid;
+    place-items: center;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  [data-screenshot-state='ready'] .screenshot-status {
+    display: none;
+  }
+  .screenshot-frame:not([data-screenshot-state='ready']) img {
+    visibility: hidden;
   }
   @media (prefers-reduced-motion: no-preference) {
     dialog[open] figure {
