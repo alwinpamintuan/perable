@@ -88,11 +88,21 @@ import forecast from '../assets/screens/forecast.png';
       image={ledger}
       label="Ledger"
       reverse
-      alt="December Ledger with daily totals and individual purchases."
+      alt="December Ledger. Today’s ₱679 includes a ₱279 Grab ride, ₱315 for chicken inasal and ₱85 for the train home."
     >
-      <Fragment slot="title">Find any purchase.</Fragment>
-      Search by account, category, or a word you remember. Open the original entry to make a
-      correction.
+      <Fragment slot="title">
+        <span class="wide-copy">Find any purchase.</span>
+        <span class="small-copy">
+          Where did today’s <span class="spent">₱679</span> go?
+        </span>
+      </Fragment>
+      <span class="wide-copy">
+        Search by account, category, or a word you remember. Open the original entry to make a
+        correction.
+      </span>
+      <span class="small-copy">
+        ₱279 for Grab, ₱315 for chicken inasal and ₱85 for the train home.
+      </span>
     </Chapter>
     <Chapter
       id="accounts"
@@ -100,9 +110,21 @@ import forecast from '../assets/screens/forecast.png';
       label="Accounts"
       alt="Accounts grouped by type with assets, liabilities and net worth."
     >
-      <Fragment slot="title">Know what you own.</Fragment>
-      See your cash, savings, and card balances together. Perable subtracts what you owe to show
-      your net worth.
+      <Fragment slot="title">
+        <span class="wide-copy">Know what you own.</span>
+        <span class="small-copy">
+          Two rides.
+          <br />
+          <span class="owed">One wallet.</span>
+        </span>
+      </Fragment>
+      <span class="wide-copy">
+        See your cash, savings, and card balances together. Perable subtracts what you owe to show
+        your net worth.
+      </span>
+      <span class="small-copy">
+        You paid for Grab with Pocket Pay and the train with cash. See what’s left in each.
+      </span>
     </Chapter>
     <Chapter
       id="bills"
@@ -110,9 +132,21 @@ import forecast from '../assets/screens/forecast.png';
       label="bills and commitments"
       alt="Estimated cash after bills on December 31, with ₱550 left to pay on a phone plan."
     >
-      <Fragment slot="title">What’s left before payday?</Fragment>
-      Check upcoming payments and installments. See how much cash you’re likely to have left after
-      the bills you’ve recorded.
+      <div slot="lead" class="due-date" aria-hidden="true">
+        Dec <strong>31</strong>
+      </div>
+      <Fragment slot="title">
+        <span class="wide-copy">What’s left before payday?</span>
+        <span class="small-copy">What’s left after bills?</span>
+      </Fragment>
+      <span class="wide-copy">
+        Check upcoming payments and installments. See how much cash you’re likely to have left after
+        the bills you’ve recorded.
+      </span>
+      <span class="small-copy">
+        Your phone bill is <strong class="bill">₱550</strong>. See what you’re likely to have left
+        after paying it from Pocket Pay.
+      </span>
     </Chapter>
     <Chapter
       id="books"
@@ -121,9 +155,22 @@ import forecast from '../assets/screens/forecast.png';
       reverse
       alt="The Books switcher with a household book, a protected book and Studio."
     >
-      <Fragment slot="title">Keep separate books.</Fragment>
-      Keep your personal spending apart from the household budget. Each book has its own accounts,
-      categories, and reports.
+      <Fragment slot="title">
+        <span class="wide-copy">Keep separate books.</span>
+        <span class="small-copy">
+          One book for home.
+          <br />
+          One for work.
+        </span>
+      </Fragment>
+      <span class="wide-copy">
+        Keep your personal spending apart from the household budget. Each book has its own accounts,
+        categories, and reports.
+      </span>
+      <span class="small-copy">
+        Groceries go in Household. Work bills go in Studio. Each book has its own accounts and
+        reports.
+      </span>
     </Chapter>
     <Chapter
       id="privacy"
@@ -132,21 +179,30 @@ import forecast from '../assets/screens/forecast.png';
       reverse
       alt="Ledger with all amounts hidden while categories and account names remain visible."
     >
-      <Fragment slot="title">Your money stays yours.</Fragment>
-      Perable works offline without sign-up. Your books live on your device. Hide amounts in public,
-      protect individual books, and save encrypted backups yourself.
+      <Fragment slot="title">
+        <span class="wide-copy">Your money stays yours.</span>
+        <span class="small-copy">Your story stays yours.</span>
+      </Fragment>
+      <span class="wide-copy">
+        Perable works offline without sign-up. Your books live on your device. Hide amounts in
+        public, protect individual books, and save encrypted backups yourself.
+      </span>
+      <span class="small-copy">
+        On the train home, hide amounts with a tap. Your books stay on your device. Perable works
+        offline without sign-up.
+      </span>
     </Chapter>
   </div>
   <section class="wrap closing">
     <img src={brand.symbol} alt="" width="72" height="72" />
-    <h2>
-      Every story has a lesson.
+    <h2 class="lesson">
+      <span>Every story has a lesson.</span>
       <em>What will yours teach you?</em>
     </h2>
   </section>
   <section class="wrap availability" id="platforms">
     <h2>Starting with Android.</h2>
-    <p>
+    <p class="summary">
       Perable is in private beta on Android using fictional records. There’s no public download yet.
       iOS and Web are planned.
     </p>
@@ -169,13 +225,15 @@ import forecast from '../assets/screens/forecast.png';
       filter: none;
     }
   }
-  .story :global(#features h2) span {
+  .story :global(#features h2) span,
+  .spent {
     color: var(--coral);
   }
   .owed {
     color: var(--income);
   }
   .small-copy,
+  .due-date,
   .lunch-slip {
     display: none;
   }
@@ -197,6 +255,37 @@ import forecast from '../assets/screens/forecast.png';
     }
     .owed {
       white-space: nowrap;
+    }
+    .bill {
+      color: #ffc184;
+      font-weight: var(--semibold);
+    }
+    .closing h2 span {
+      display: block;
+    }
+  }
+  @media (max-width: 42rem) and (min-height: 44rem) {
+    .due-date {
+      display: grid;
+      width: 3.625rem;
+      margin: 0 auto 1.375rem;
+      border-radius: 0.875rem;
+      background: linear-gradient(150deg, #503623, #211911);
+      box-shadow:
+        inset 0 0 0 1px #ffc18457,
+        0 6px 30px #f90a0014;
+      padding: 0.5rem 0;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      font-weight: var(--semibold);
+      letter-spacing: 0.06em;
+      color: #ffc184;
+    }
+    .due-date strong {
+      font-size: 1.5rem;
+      letter-spacing: -0.04em;
+      font-weight: var(--medium);
+      color: var(--text);
     }
   }
   @media (max-width: 42rem) and (min-height: 40rem) {
@@ -231,6 +320,7 @@ import forecast from '../assets/screens/forecast.png';
   }
   .closing,
   .availability {
+    position: relative;
     padding-block: var(--space);
     text-align: center;
   }

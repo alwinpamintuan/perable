@@ -154,6 +154,41 @@ test.describe('mobile handset close-ups', () => {
     await expect(page.locator('#overview .summary')).toHaveCSS('transform', 'none');
   });
 
+  test('the return to Ledger conceals amounts before the phone leaves the story', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('./');
+    await page.evaluate(() => document.fonts.ready);
+    const unmasked = page.locator('.rig .open-ledger');
+    const privacy = page.locator('#privacy h2');
+    const move = (fraction: number) =>
+      page.locator('#books').evaluate(async (el, t) => {
+        const { top, height } = el.getBoundingClientRect();
+        scrollBy({ top: top + t * height, behavior: 'instant' });
+        await new Promise<void>((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done())),
+        );
+      }, fraction);
+    await move(0);
+    await expect(page.locator('#books h2')).toHaveCSS('opacity', '1');
+    await expect(privacy).toHaveCSS('opacity', '0');
+    await move(0.65);
+    await expect(unmasked).toHaveCSS('opacity', '1');
+    await expect(unmasked).toHaveCSS('background-image', /ledger.*png/);
+    await move(1);
+    await expect(unmasked).toHaveCSS('opacity', '0');
+    await expect(privacy).toHaveCSS('opacity', '1');
+    await page.locator('#platforms').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+    await expect(page.locator('.rig')).toHaveCSS('opacity', '0');
+    await expect(page.locator('.closing em')).toHaveCSS('opacity', '1');
+    await expect(page.locator('#platforms .summary')).toHaveCSS('opacity', '1');
+    await move(1);
+    await expect(page.locator('.rig')).toHaveCSS('opacity', '1');
+    await expect(unmasked).toHaveCSS('opacity', '0');
+  });
+
   test('a paused or reversed turn resolves to one capture without moving the dock', async ({
     page,
   }) => {

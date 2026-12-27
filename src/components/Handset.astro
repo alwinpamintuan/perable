@@ -32,6 +32,7 @@ const { image, alt = '', animated = false } = Astro.props;
         loading={animated ? 'eager' : 'lazy'}
       />
       {animated && <img width="440" height="977" alt="" />}
+      {animated && <div class="open-ledger"></div>}
       <div class="reflection"></div>
     </div>
   </div>
@@ -190,6 +191,15 @@ const { image, alt = '', animated = false } = Astro.props;
     opacity: 0;
   }
   :global(.rig.turning) .glass-face img + img {
+    transition: opacity 120ms linear;
+  }
+  .open-ledger {
+    position: absolute;
+    inset: 0;
+    background: center / contain no-repeat;
+    opacity: 0;
+  }
+  :global(.rig.turning) .open-ledger {
     transition: opacity 120ms linear;
   }
   .reflection {

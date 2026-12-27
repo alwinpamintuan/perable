@@ -141,21 +141,23 @@
   }
 }
 @media (max-width: 42rem) and (prefers-reduced-motion: no-preference) {
-  .moving .words[data-entry='waiting']:not(:focus-within) :is(h2, .summary) {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  .moving .words[data-entry='waiting']:not(:focus-within) .summary {
-    transform: translateY(8px);
-  }
-  .moving .words[data-entry='enter']:not(:focus-within) :is(h2, .summary) {
-    transition:
-      opacity 600ms var(--ease),
-      transform 600ms var(--ease);
-  }
-  .moving .words[data-entry='enter']:not(:focus-within) .summary {
-    transition-duration: 500ms;
-    transition-delay: 120ms;
+  :is(.moving .words, .moving ~ section):not(:focus-within) {
+    &[data-entry='waiting'] :is(h2:not(.lesson), .lesson > *, .summary) {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    &[data-entry='waiting'] :is(.summary, .lesson em) {
+      transform: translateY(8px);
+    }
+    &[data-entry='enter'] :is(h2:not(.lesson), .lesson > *, .summary) {
+      transition:
+        opacity 600ms var(--ease),
+        transform 600ms var(--ease);
+    }
+    &[data-entry='enter'] :is(.summary, .lesson em) {
+      transition-duration: 500ms;
+      transition-delay: 120ms;
+    }
   }
 }
 @media (max-width: 42rem) {
@@ -198,11 +200,19 @@
   #overview .wrap {
     gap: 0;
   }
-  #features {
+  #features,
+  #ledger {
     --tint: #633237;
   }
-  #balances {
+  #balances,
+  #accounts {
     --tint: #2b5170;
+  }
+  #bills {
+    --tint: #83502e;
+  }
+  #privacy {
+    --tint: var(--ink);
   }
   .reverse,
   #balances,

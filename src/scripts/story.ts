@@ -30,6 +30,9 @@ export function mountStory() {
   const light = select('.atmosphere');
   const spending = select('.spending');
   const balance = select('.balance');
+  const upcoming = select('.upcoming');
+  const openLedger = select('.open-ledger');
+  const ledger = story.querySelector<HTMLAnchorElement>('#ledger [data-capture]')!;
   const paper = select('.paper');
   const roll = select('.hero figure');
   const chart = select('.trace');
@@ -39,10 +42,8 @@ export function mountStory() {
   const chapters = [...story.querySelectorAll<HTMLElement>('[data-scene]')];
   const screens = [...phone.querySelectorAll('img')];
   const copy = [...story.querySelectorAll<HTMLElement>('.scene:not(.why) .words')];
-  const introductions = [
-    ...story.querySelectorAll<HTMLElement>(':is(#features, #balances, #overview) .words'),
-  ];
-  let pending: { words: HTMLElement; top: number; bottom: number }[] = [];
+  const ending = [...document.querySelectorAll<HTMLElement>('.closing, #platforms')];
+  let pending: { words: HTMLElement; top: number; bottom: number; afterPhone: boolean }[] = [];
   const overview = screens[0].src;
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const compact = matchMedia('(max-width: 42rem)');
@@ -98,20 +99,27 @@ export function mountStory() {
       // Bring the bottom-aligned Books sheet into the visible glass.
       const visible = ((innerHeight - dock.top) * 320) / dock.width;
       rig.style.setProperty('--book-offset', Math.min(0, visible - 630) + 'px');
-      // The receipt and the month prelude precede the heading. Measure the
-      // heading itself, ignoring any transform on it during a resize.
-      for (const words of introductions) {
-        if (words.dataset.entry && words.dataset.entry !== 'waiting') continue;
-        const heading = words.querySelector('h2')!;
-        const top = words.getBoundingClientRect().top + scrollY + heading.offsetTop;
-        pending.push({ words, top, bottom: top + heading.offsetHeight });
-        words.dataset.entry = 'waiting';
-      }
     }
     start = story.getBoundingClientRect().top + scrollY;
     // Start in the left column even on displays much wider than the story.
     chartOffset = select('#overview .wrap').clientWidth * 0.24;
     bottom = story.getBoundingClientRect().bottom + scrollY - height;
+    if (dock) {
+      // Measure before applying entrance transforms. The closing sections
+      // use the full viewport once the phone has left the story.
+      for (const words of [...copy, ...ending]) {
+        if (words.dataset.entry && words.dataset.entry !== 'waiting') continue;
+        const heading = words.querySelector('h2')!;
+        const top = words.getBoundingClientRect().top + scrollY + heading.offsetTop;
+        pending.push({
+          words,
+          top,
+          bottom: top + heading.offsetHeight,
+          afterPhone: ending.includes(words),
+        });
+        words.dataset.entry = 'waiting';
+      }
+    }
     art = roll.getBoundingClientRect();
     const origin = art.top + scrollY;
     const width = Math.min(424, height * 0.347, story.clientWidth * 0.295);
@@ -173,7 +181,7 @@ export function mountStory() {
   function render() {
     frame = 0;
     if (!stops.length) return;
-    const scroll = Math.min(scrollY, bottom);
+    const scroll = zoomed ? scrollY : Math.min(scrollY, bottom);
     if (scroll === lastScroll) return;
     const previous = lastScroll;
     lastScroll = scroll;
@@ -211,8 +219,10 @@ export function mountStory() {
     // at the visible edge and let CSS settle even when scrolling stops.
     const rim = screenTop - height * 0.025;
     if (pending.length) {
-      const edge = scroll + Math.min(viewportHeight, rim);
-      while (pending.length && pending[0].top <= edge) {
+      while (pending.length) {
+        const edge =
+          scroll + (pending[0].afterPhone ? viewportHeight : Math.min(viewportHeight, rim));
+        if (pending[0].top > edge) break;
         const { words, bottom } = pending.shift()!;
         // Skip the entrance when restoring a page or jumping past the heading.
         words.dataset.entry = previous < 0 || edge >= bottom ? 'read' : 'enter';
@@ -220,7 +230,9 @@ export function mountStory() {
     }
     if (resting) return;
     rig.style.transform = `translate3d(${x}px,${y}px,0) scale(${scale}) translate(-50%,-50%)`;
-    rig.style.opacity = String(opacity);
+    const departure = zoomed ? smooth((scroll - bottom) / (height * 0.55)) : 0;
+    const visibility = opacity * (1 - departure);
+    rig.style.opacity = String(visibility);
     if (mobile) veil.style.transform = 'translateY(' + rim + 'px)';
     const closeup = zoomed && index > 0;
     rig.classList.toggle('closeup', closeup);
@@ -228,18 +240,18 @@ export function mountStory() {
     light.classList.toggle('closeup', closeup);
     rotation.set(pitch * radians, yaw * radians, bank * radians);
     matrix.makeRotationFromEuler(rotation);
-    const depth = closeup ? -210 * arc : 0;
+    const depth = closeup ? -210 * arc - 900 * departure : 0;
     phone.style.transform = `perspective(4200px) translateZ(${depth}px) matrix3d(${matrix.elements.join(',')})`;
     reflection.style.transform = 'translateX(' + (-21 + yaw * 0.7) + '%)';
 
     // Crossfade pre-painted color layers instead of animating gradient stops.
     const weight = (id: string) => (from.id === id ? 1 - blend : 0) + (to.id === id ? blend : 0);
-    spending.style.opacity = String(weight('features'));
-    balance.style.opacity = String(weight('balances'));
-    light.style.opacity = String((0.65 + 0.35 * lift) * (1 - exit) * opacity);
-    const haloLift = closeup
-      ? 165 + 68 * (weight('features') + weight('balances') + weight('overview'))
-      : 0;
+    spending.style.opacity = String(weight('features') + (closeup ? weight('ledger') : 0));
+    balance.style.opacity = String(weight('balances') + (closeup ? weight('accounts') : 0));
+    upcoming.style.opacity = String(closeup ? weight('bills') : 0);
+    const dim = closeup ? weight('privacy') : 0;
+    light.style.opacity = String((0.65 + 0.35 * lift) * (1 - exit) * visibility * (1 - dim));
+    const haloLift = closeup ? 233 : 0;
     light.style.transform =
       'translate3d(' +
       (x - yaw * 2) +
@@ -264,7 +276,15 @@ export function mountStory() {
     // through a turn. The rotation itself always tracks the scroll position.
     const screenBlend = closeup ? Math.round(blend) : blend;
     screens[1].style.opacity = String(index % 2 ? 1 - screenBlend : screenBlend);
-    active = opacity > 0.5 ? (blend < 0.5 ? from : to).link : null;
+    // Return to the same Ledger briefly, then hide its amounts using the
+    // matching native capture. A direct jump always lands concealed.
+    const beforeMask =
+      closeup && to.id === 'privacy' && from !== to && blend >= 0.5 && transition.progress < 0.75;
+    if (beforeMask && !openLedger.style.backgroundImage)
+      openLedger.style.backgroundImage = `url("${ledger.href}")`;
+    openLedger.style.opacity = beforeMask ? '1' : '0';
+    const current = beforeMask ? ledger : (blend < 0.5 ? from : to).link;
+    active = visibility > 0.5 ? current : null;
     rig.classList.toggle('inspect', !!active);
   }
 
