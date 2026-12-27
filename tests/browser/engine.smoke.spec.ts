@@ -134,11 +134,118 @@ test('mobile keyboard navigation and native dialog restore focus', async ({ page
 
 test.describe('motion and static safety', () => {
   test.use({ viewport: { width: 430, height: 932 }, reducedMotion: 'no-preference' });
+  test.afterEach(async ({ page }, info) => {
+    if (info.status === info.expectedStatus) return;
+    try {
+      const report = await page.evaluate(() => {
+        const rig = document.querySelector<HTMLElement>('.rig');
+        const glass = rig?.querySelector<HTMLElement>('[data-preview-glass]');
+        const bounds = (node: Element | null | undefined) => node?.getBoundingClientRect().toJSON();
+        const style = (node: Element) => {
+          const css = getComputedStyle(node);
+          return {
+            visibility: css.visibility,
+            opacity: css.opacity,
+            pointerEvents: css.pointerEvents,
+          };
+        };
+        return {
+          scrollY,
+          innerWidth,
+          innerHeight,
+          moving: document.querySelector('.story')?.className,
+          ledgerBounds: bounds(document.querySelector('#ledger .wrap')),
+          inspected: rig?.classList.contains('inspect'),
+          rigClass: rig?.className,
+          rigStyle: rig && style(rig),
+          rigBounds: bounds(rig),
+          placeholder: glass?.dataset.previewState ?? null,
+          glassStyle: glass && style(glass),
+          glassBounds: bounds(glass),
+          focused: document.activeElement?.outerHTML.slice(0, 240),
+          sceneLinks: [
+            ...document.querySelectorAll<HTMLAnchorElement>('.scene [data-capture]'),
+          ].map((link) => ({
+            id: link.closest('section')?.id,
+            href: link.href,
+            display: link.dataset.renderSrc,
+            bounds: bounds(link),
+          })),
+          planes: [
+            ...(glass?.querySelectorAll<HTMLImageElement>('img[data-screen-plane]') ?? []),
+          ].map((image) => ({
+            src: image.src,
+            currentSrc: image.currentSrc,
+            complete: image.complete,
+            naturalWidth: image.naturalWidth,
+            ...style(image),
+            bounds: bounds(image),
+          })),
+          decode: (window as Window & { perableDecodeDiagnostics?: unknown[] })
+            .perableDecodeDiagnostics,
+        };
+      });
+      console.log('PERABLE_DECODE_DIAGNOSTIC ' + JSON.stringify(report));
+    } catch (diagnosticError) {
+      console.log('PERABLE_DECODE_DIAGNOSTIC unavailable: ' + String(diagnosticError));
+    }
+  });
+
   test('mobile scroll returns Ledger to concealment, leaves, reverses and opens the matching original', async ({
     page,
   }) => {
     const requests = new Set<string>();
     page.on('request', (request) => requests.add(request.url()));
+    page.on('console', (message) => {
+      if (message.type() === 'warning' || message.type() === 'error')
+        console.log('PERABLE_BROWSER_DIAGNOSTIC ' + message.type() + ' ' + message.text());
+    });
+    await page.addInitScript(() => {
+      const records: unknown[] = [];
+      Object.assign(window, { perableDecodeDiagnostics: records });
+      const decode = HTMLImageElement.prototype.decode;
+      const watched = new WeakSet<HTMLImageElement>();
+      let sequence = 0;
+      function record(
+        image: HTMLImageElement,
+        phase: string,
+        id?: number,
+        assignedSrc?: string,
+        error?: unknown,
+      ) {
+        records.push({
+          timestamp: performance.now(),
+          id,
+          phase,
+          assignedSrc,
+          src: image.src,
+          currentSrc: image.currentSrc,
+          complete: image.complete,
+          naturalWidth: image.naturalWidth,
+          connected: image.isConnected,
+          screenPlane: image.hasAttribute('data-screen-plane'),
+          error: error === undefined ? undefined : String(error),
+        });
+      }
+      HTMLImageElement.prototype.decode = function (this: HTMLImageElement) {
+        const image = this;
+        const id = ++sequence;
+        const assignedSrc = image.src;
+        if (!watched.has(image)) {
+          watched.add(image);
+          image.addEventListener('load', () => record(image, 'load'));
+          image.addEventListener('error', () => record(image, 'error'));
+        }
+        record(image, 'call', id, assignedSrc);
+        const promise = decode.call(image);
+        // Observe the native promise; do not substitute it or change its result.
+        void promise.then(
+          () => record(image, 'resolve', id, assignedSrc),
+          (error) => record(image, 'reject', id, assignedSrc, error),
+        );
+        return promise;
+      };
+    });
     await page.goto('./');
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator('.story')).toHaveClass(/moving/);
