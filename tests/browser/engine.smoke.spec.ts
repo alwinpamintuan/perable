@@ -65,7 +65,34 @@ for (const [timezoneId, word] of [
       await sampleCurrencyFrames(page, 4);
       try {
         await page.goto('./', { waitUntil: 'commit' });
-        const frames = await readCurrencyFrames(page, 4);
+        // The sampler still records real animation frames before deferred scripts.
+        // Observe its records with interval polling, not another rAF-dependent loop.
+        const frames = await readCurrencyFrames(page, 4, { timeout: 10000, polling: 50 }).catch(
+          async (error) => {
+            const state = await Promise.race([
+              page.evaluate(() => {
+                const records = (window as Window & { currencyFrames?: { word: string }[] })
+                  .currencyFrames;
+                const word = document.querySelector('#currency');
+                const css = word && getComputedStyle(word);
+                return {
+                  readyState: document.readyState,
+                  sampleCount: records?.length ?? 0,
+                  words: records?.map((frame) => frame.word) ?? [],
+                  word: word?.textContent ?? null,
+                  visibility: css?.visibility ?? null,
+                  opacity: css?.opacity ?? null,
+                  bounds: word?.getBoundingClientRect().toJSON() ?? null,
+                };
+              }),
+              new Promise((done) => setTimeout(() => done({ diagnosticTimeout: true }), 1000)),
+            ]).catch((diagnosticError) => ({ diagnosticError: String(diagnosticError) }));
+            console.log(
+              'PERABLE_FIRST_PAINT_DIAGNOSTIC ' + JSON.stringify({ heldRequests, state }),
+            );
+            throw error;
+          },
+        );
         await expect.poll(() => heldRequests).toBeGreaterThan(0);
         expect(frames.map((frame) => frame.word)).toEqual(Array(4).fill(word));
         await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(

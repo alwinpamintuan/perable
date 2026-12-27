@@ -28,11 +28,15 @@ export async function sampleCurrencyFrames(page: Page, count: number) {
   }, count);
 }
 
-export async function readCurrencyFrames(page: Page, count: number) {
+export async function readCurrencyFrames(
+  page: Page,
+  count: number,
+  options: { timeout?: number; polling?: number } = {},
+) {
   await page.waitForFunction(
     (limit) => (window as FrameWindow).currencyFrames?.length === limit,
     count,
-    { timeout: 5000 },
+    { timeout: 5000, ...options },
   );
   return page.evaluate(() => (window as FrameWindow).currencyFrames ?? []);
 }
