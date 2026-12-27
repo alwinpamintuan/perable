@@ -1,6 +1,7 @@
 ---
 import '../styles/base.css';
 import SiteNav from '../components/SiteNav.astro';
+import ChapterLinks from '../components/ChapterLinks.astro';
 import { brand } from '../data/brand';
 import { neutralWord } from '../scripts/currency';
 import { headlineBootstrap } from '../scripts/headline';
@@ -54,6 +55,10 @@ const description =
       <slot />
     </main>
     <footer class="wrap">
+      <nav class="chapter-index" aria-label="Chapters">
+        <p class="index-title">Revisit a chapter</p>
+        <ChapterLinks compact />
+      </nav>
       <img class="logo" src={brand.wordmark} alt="Perable" width="160" height="36" />
       <a href="#top">
         Back to top{' '}
@@ -92,7 +97,17 @@ const description =
     width: min(22vw, clamp(8.5rem, 12vw, 10.75rem));
     filter: invert(1);
   }
-  footer a {
+  .chapter-index {
+    flex-basis: 100%;
+    margin-bottom: 1rem;
+  }
+  .index-title {
+    color: var(--text);
+    font-size: var(--body-size);
+    font-weight: var(--semibold);
+    margin-bottom: 1rem;
+  }
+  footer > a {
     min-height: 44px;
     display: grid;
     place-items: center;
@@ -108,7 +123,7 @@ const description =
     }
   }
   @media (hover: hover) and (pointer: fine) {
-    footer a:hover {
+    footer > a:hover {
       text-decoration: underline;
     }
   }

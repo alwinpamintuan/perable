@@ -30,12 +30,8 @@ import Lightbox from '../components/Lightbox.astro';
         <br />
         You spent <span>₱300.</span>
       </Fragment>
-      <span class="wide-copy">
-        Lunch for three, split evenly. Perable counts just your share as spending.
-      </span>
-      <span class="small-copy">
-        You split lunch three ways. Only your share counts as spending.
-      </span>
+      Split three ways. Only your share counts as spending.
+      <small class="sample-note">Fictional examples in Philippine pesos (₱).</small>
     </Chapter>
     <Chapter
       id="balances"
@@ -43,34 +39,17 @@ import Lightbox from '../components/Lightbox.astro';
       alt="Owed to me ₱600. Sam and Alex each owe ₱300."
     >
       <Fragment slot="title">
-        <span class="wide-copy">
-          What about the other <span class="owed">₱600?</span>
-        </span>
-        <span class="small-copy">
-          Where did the other <span class="owed">₱600</span> go?
-        </span>
+        What about the other <span class="owed">₱600?</span>
       </Fragment>
-      Sam and Alex each owe you ₱300. <span class="wide-copy">Perable keeps track. </span>When they
-      pay you back, your income stays the same.
+      Sam and Alex each owe you ₱300. When they repay you, it’s not income.
     </Chapter>
     <Chapter
       id="overview"
       label="Overview"
       alt="In the fictional Manila book, net worth rises with ₱38,500 in 13th month pay on December 6 and ₱19,500 in midmonth pay on December 15."
     >
-      <p slot="lead" class="small-copy month-lead">
-        One lunch is easy to remember.
-      </p>
-      <Fragment slot="title">
-        <span class="wide-copy">See the whole month.</span>
-        <span class="small-copy">
-          What about an <span class="month">entire month?</span>
-        </span>
-      </Fragment>
-      <span class="wide-copy">
-        Compare spending, check upcoming bills, and trace a total back to the purchases behind it.
-      </span>
-      <span class="small-copy">See how each payday and purchase shapes your net worth.</span>
+      <Fragment slot="title">See the whole month.</Fragment>
+      See how paydays and purchases shape your net worth, and what bills are coming.
     </Chapter>
     <Chapter
       id="ledger"
@@ -79,18 +58,9 @@ import Lightbox from '../components/Lightbox.astro';
       alt="December Ledger. Today’s ₱679 includes a ₱279 Grab ride, ₱315 for chicken inasal and ₱85 for the train home."
     >
       <Fragment slot="title">
-        <span class="wide-copy">Find any purchase.</span>
-        <span class="small-copy">
-          Where did today’s <span class="spent">₱679</span> go?
-        </span>
+        Where did today’s <span class="spent">₱679</span> go?
       </Fragment>
-      <span class="wide-copy">
-        Search by account, category, or a word you remember. Open the original entry to make a
-        correction.
-      </span>
-      <span class="small-copy">
-        ₱279 for Grab, ₱315 for chicken inasal and ₱85 for the train home.
-      </span>
+      Grab ₱279, chicken inasal ₱315, train ₱85. Search by account or category; correct any entry.
     </Chapter>
     <Chapter
       id="accounts"
@@ -98,20 +68,9 @@ import Lightbox from '../components/Lightbox.astro';
       alt="Accounts grouped by type with assets, liabilities and net worth."
     >
       <Fragment slot="title">
-        <span class="wide-copy">Know what you own.</span>
-        <span class="small-copy">
-          Two rides.
-          <br />
-          <span class="owed">One wallet.</span>
-        </span>
+        Two rides. <span class="owed">Two accounts.</span>
       </Fragment>
-      <span class="wide-copy">
-        See your cash, savings, and card balances together. Perable subtracts what you owe to show
-        your net worth.
-      </span>
-      <span class="small-copy">
-        You paid for Grab with Pocket Pay and the train with cash. See what’s left in each.
-      </span>
+      Grab from Pocket Pay, train from cash. See cash, savings and cards together, minus debts.
     </Chapter>
     <Chapter
       id="bills"
@@ -121,18 +80,9 @@ import Lightbox from '../components/Lightbox.astro';
       <div slot="lead" class="due-date" aria-hidden="true">
         Dec <strong>31</strong>
       </div>
-      <Fragment slot="title">
-        <span class="wide-copy">What’s left before payday?</span>
-        <span class="small-copy">What’s left after bills?</span>
-      </Fragment>
-      <span class="wide-copy">
-        Check upcoming payments and installments. See how much cash you’re likely to have left after
-        the bills you’ve recorded.
-      </span>
-      <span class="small-copy">
-        Your phone bill is <strong class="bill">₱550</strong>. See what you’re likely to have left
-        after paying it from Pocket Pay.
-      </span>
+      <Fragment slot="title">What’s left after bills?</Fragment>
+      Your phone bill is <strong class="bill">₱550</strong>. See estimated cash after the bills
+      you’ve recorded.
     </Chapter>
     <Chapter
       id="books"
@@ -140,22 +90,8 @@ import Lightbox from '../components/Lightbox.astro';
       reverse
       alt="The Books switcher with a household book, a protected book and Studio."
     >
-      <Fragment slot="title">
-        <span class="wide-copy">Keep separate books.</span>
-        <span class="small-copy">
-          One book for home.
-          <br />
-          One for work.
-        </span>
-      </Fragment>
-      <span class="wide-copy">
-        Keep your personal spending apart from the household budget. Each book has its own accounts,
-        categories, and reports.
-      </span>
-      <span class="small-copy">
-        Groceries go in Household. Work bills go in Studio. Each book has its own accounts and
-        reports.
-      </span>
+      <Fragment slot="title">One book for home. One for work.</Fragment>
+      Household and Studio keep their accounts, categories and reports separate.
     </Chapter>
     <Chapter
       id="privacy"
@@ -163,18 +99,9 @@ import Lightbox from '../components/Lightbox.astro';
       reverse
       alt="Ledger with all amounts hidden while categories and account names remain visible."
     >
-      <Fragment slot="title">
-        <span class="wide-copy">Your money stays yours.</span>
-        <span class="small-copy">Your story stays yours.</span>
-      </Fragment>
-      <span class="wide-copy">
-        Perable works offline without sign-up. Your books live on your device. Hide amounts in
-        public, protect individual books, and save encrypted backups yourself.
-      </span>
-      <span class="small-copy">
-        On the train home, hide amounts with a tap. Your books stay on your device. Perable works
-        offline without sign-up.
-      </span>
+      <Fragment slot="title">Your money stays yours.</Fragment>
+      Works offline without sign-up. Books stay on your device. Hide amounts, protect books and save
+      encrypted backups.
     </Chapter>
   </div>
   <section class="wrap closing">
@@ -184,11 +111,10 @@ import Lightbox from '../components/Lightbox.astro';
       <em>What will yours teach you?</em>
     </h2>
   </section>
-  <section class="wrap availability" id="platforms">
+  <section class="wrap availability" id="platforms" tabindex="-1">
     <h2>Starting with Android.</h2>
     <p class="summary">
-      Perable is in private beta on Android using fictional records. There’s no public download yet.
-      iOS and Web are planned.
+      Android is in private beta. There’s no public download yet. iOS and Web are planned.
     </p>
   </section>
   <Lightbox />
@@ -216,33 +142,24 @@ import Lightbox from '../components/Lightbox.astro';
   .owed {
     color: var(--income);
   }
-  .small-copy,
+  .sample-note {
+    display: block;
+    margin-top: 0.45em;
+    color: var(--quiet);
+    font-size: var(--caption-size);
+    line-height: 1.35;
+  }
+  .bill {
+    color: #ffc184;
+    font-weight: var(--semibold);
+  }
   .due-date,
   .lunch-slip {
     display: none;
   }
   @media (max-width: 42rem) {
-    .wide-copy {
-      display: none;
-    }
-    .small-copy {
-      display: inline;
-    }
-    .month-lead {
-      display: block;
-      margin-bottom: 0.75rem;
-      color: var(--quiet);
-    }
-    .month {
-      display: block;
-      color: var(--accent);
-    }
     .owed {
       white-space: nowrap;
-    }
-    .bill {
-      color: #ffc184;
-      font-weight: var(--semibold);
     }
     .closing h2 span {
       display: block;
