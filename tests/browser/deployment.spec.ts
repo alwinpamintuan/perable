@@ -5,6 +5,11 @@ test('published links, metadata and sources resolve within the Pages project', a
   baseURL,
 }) => {
   await page.goto('./');
+  await expect(page).toHaveTitle('Perable — Every amount tells a story.');
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    'content',
+    'Perable — Every amount tells a story.',
+  );
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', baseURL!);
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', baseURL!);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(

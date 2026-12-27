@@ -10,6 +10,7 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.SITE_BROWSER },
     serviceWorkers: 'block',
     locale: 'en-PH',
+    timezoneId: 'UTC',
     reducedMotion: 'reduce',
   },
 });
