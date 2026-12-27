@@ -3,37 +3,40 @@ import data from '../data/time-zones.json' with { type: 'json' };
 export const neutralWord = 'amount';
 export const territoriesByZone: Record<string, string[]> = data.territories;
 
-function localeRegion(locale: string): string | undefined {
-  try {
-    return new Intl.Locale(locale).region;
-  } catch {
-    return undefined;
-  }
-}
-
-function offsetAt(zone: string, instant: Date): number | undefined {
-  try {
-    const value = new Intl.DateTimeFormat('en', { timeZone: zone, timeZoneName: 'longOffset' })
-      .formatToParts(instant)
-      .find((part) => part.type === 'timeZoneName')?.value;
-    if (value === 'GMT') return 0;
-    const match = value?.match(/^GMT([+-])(\d{2}):(\d{2})$/);
-    return match
-      ? (match[1] === '-' ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3]))
-      : undefined;
-  } catch {
-    // A browser may have older time zone data than the pinned territory lookup.
-    return undefined;
-  }
-}
-
-export function startingCurrency(
+// Keep this resolver self-contained: its compiled source is also embedded in the
+// parser-blocking headline bootstrap. Data and the neutral word are explicit inputs.
+export function resolveCurrency(
+  territoriesByZone: Record<string, string[]>,
+  neutralWord: string,
   byRegion: Record<string, string>,
   locale: string,
   zone: string,
   instant: Date,
   offsetMinutes: number,
 ): string {
+  function localeRegion(locale: string): string | undefined {
+    try {
+      return new Intl.Locale(locale).region;
+    } catch {
+      return undefined;
+    }
+  }
+
+  function offsetAt(zone: string, instant: Date): number | undefined {
+    try {
+      const value = new Intl.DateTimeFormat('en', { timeZone: zone, timeZoneName: 'longOffset' })
+        .formatToParts(instant)
+        .find((part) => part.type === 'timeZoneName')?.value;
+      if (value === 'GMT') return 0;
+      const match = value?.match(/^GMT([+-])(\d{2}):(\d{2})$/);
+      return match
+        ? (match[1] === '-' ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3]))
+        : undefined;
+    } catch {
+      // A browser may have older time zone data than the pinned territory lookup.
+      return undefined;
+    }
+  }
   const region = localeRegion(locale);
   const localeWord = region && Object.hasOwn(byRegion, region) ? byRegion[region] : undefined;
   const territories = Object.hasOwn(territoriesByZone, zone) ? territoriesByZone[zone] : undefined;
@@ -56,4 +59,22 @@ export function startingCurrency(
     if (!compatible) return neutralWord;
   }
   return localeWord;
+}
+
+export function startingCurrency(
+  byRegion: Record<string, string>,
+  locale: string,
+  zone: string,
+  instant: Date,
+  offsetMinutes: number,
+): string {
+  return resolveCurrency(
+    territoriesByZone,
+    neutralWord,
+    byRegion,
+    locale,
+    zone,
+    instant,
+    offsetMinutes,
+  );
 }
