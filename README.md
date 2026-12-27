@@ -62,4 +62,4 @@ Pages uses **GitHub Actions** as its source. If the repository moves, update [As
 
 Dependabot groups monthly npm and Actions updates. The npm overrides are scoped to SVGO's selector dependencies. Remove them when SVGO supports the patched versions directly. Recheck the SVGs and run `npm audit` and `npm run verify` after updating.
 
-The site serves Inter and Fraunces locally. Third-party notices ship with the site in [public](public/).
+The site serves Inter and Fraunces locally. Third-party notices ship with the site in [public](public/). See [supplemental currency fonts](scripts/supplemental-fonts.md) for the reproducible Inter glyph subsets.
