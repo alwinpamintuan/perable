@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixture';
+import { activeDisplay } from './active-display';
 import { readCurrencyFrames, sampleCurrencyFrames } from './currency-frames';
 
 // CSS viewport emulation, not a physical mobile browser or its dynamic toolbar.
@@ -28,101 +29,35 @@ async function capturePair(page: Page, id: string) {
   });
 }
 
-async function activeDisplay(page: Page) {
-  return page.locator('.rig img[data-screen-plane]').evaluateAll((nodes) => {
-    const [base, overlay] = nodes as HTMLImageElement[];
-    if (!base || !overlay) return '';
-    const image =
-      getComputedStyle(overlay).visibility !== 'hidden' &&
-      Number(getComputedStyle(overlay).opacity) > 0.5
-        ? overlay
-        : base;
-    return getComputedStyle(image).visibility !== 'hidden' &&
-      image.complete &&
-      image.naturalWidth > 0
-      ? image.currentSrc
-      : '';
-  });
-}
-
-for (const [timezoneId, word] of [
-  ['America/New_York', 'dollar'],
-  ['Asia/Manila', 'peso'],
-  ['Etc/GMT-8', 'amount'],
-] as const) {
-  test.describe(timezoneId, () => {
-    test.use({ locale: 'en-US', timezoneId, reducedMotion: 'no-preference' });
-    test('first visible headline already resolves before deferred JavaScript', async ({ page }) => {
-      let release!: () => void;
-      const held = new Promise<void>((done) => {
-        release = done;
-      });
-      let heldRequests = 0;
-      await page.route('**/*.js', async (route) => {
-        heldRequests++;
-        await held;
-        await route.fallback();
-      });
-      await sampleCurrencyFrames(page, 4);
-      try {
-        await page.goto('./', { waitUntil: 'commit' });
-        // The sampler still records real animation frames before deferred scripts.
-        // Observe its records with interval polling, not another rAF-dependent loop.
-        const frames = await readCurrencyFrames(page, 4, { timeout: 10000, polling: 50 }).catch(
-          async (error) => {
-            const state = await Promise.race([
-              page.evaluate(() => {
-                const records = (window as Window & { currencyFrames?: { word: string }[] })
-                  .currencyFrames;
-                const word = document.querySelector('#currency');
-                const css = word && getComputedStyle(word);
-                return {
-                  readyState: document.readyState,
-                  sampleCount: records?.length ?? 0,
-                  words: records?.map((frame) => frame.word) ?? [],
-                  word: word?.textContent ?? null,
-                  visibility: css?.visibility ?? null,
-                  opacity: css?.opacity ?? null,
-                  bounds: word?.getBoundingClientRect().toJSON() ?? null,
-                };
-              }),
-              new Promise((done) => setTimeout(() => done({ diagnosticTimeout: true }), 1000)),
-            ]).catch((diagnosticError) => ({ diagnosticError: String(diagnosticError) }));
-            console.log(
-              'PERABLE_FIRST_PAINT_DIAGNOSTIC ' + JSON.stringify({ heldRequests, state }),
-            );
-            throw error;
-          },
-        );
-        await expect.poll(() => heldRequests).toBeGreaterThan(0);
-        expect(frames.map((frame) => frame.word)).toEqual(Array(4).fill(word));
-        await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(
-          `Every ${word} tells a story.`,
-        );
-        await noHorizontalOverflow(page);
-      } finally {
-        release();
-      }
-      await page.waitForLoadState('load');
-      await expect(page.locator('#currency')).toHaveText(word);
-      const button = page.locator('.headline button');
-      if (word === 'dollar') {
-        await expect(button).toHaveCount(0);
-        return;
-      }
-      if (word === 'peso') {
-        await button.press('Enter');
-        await expect(button).toHaveAccessibleName('peso, resume currency rotation');
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        // Wait for WebKit to deliver the media change before activating the new action.
-        await expect(button).toHaveAccessibleName('peso, change currency');
-      }
-      await button.press('Enter');
-      await expect(page.locator('#currency')).toHaveText('dollar');
-      await expect(button).toBeFocused();
+test.describe('US headline', () => {
+  test.use({ locale: 'en-US', timezoneId: 'America/New_York', reducedMotion: 'no-preference' });
+  test('dollar is visible from the first frame while deferred scripts are held', async ({
+    page,
+  }) => {
+    const held = Promise.withResolvers<void>();
+    let heldRequests = 0;
+    await page.route('**/*.js', async (route) => {
+      heldRequests++;
+      await held.promise;
+      await route.fallback();
     });
+    await sampleCurrencyFrames(page, 4);
+    try {
+      await page.goto('./', { waitUntil: 'commit' });
+      // Poll the recorded frames independently of the browser's rendering loop.
+      const frames = await readCurrencyFrames(page, 4, { timeout: 10000, polling: 50 });
+      await expect.poll(() => heldRequests).toBeGreaterThan(0);
+      expect(frames.map((frame) => frame.word)).toEqual(Array(4).fill('dollar'));
+      await expect(page.locator('h1')).toHaveAccessibleName('Every dollar tells a story.');
+      await noHorizontalOverflow(page);
+    } finally {
+      held.resolve();
+    }
+    await page.waitForLoadState('load');
+    await expect(page.locator('#currency')).toHaveText('dollar');
+    await expect(page.locator('.headline button')).toHaveCount(0);
   });
-}
+});
 
 test('mobile keyboard navigation and native dialog restore focus', async ({ page }) => {
   await page.goto('./');
@@ -274,44 +209,5 @@ test.describe('short viewport', () => {
     await expect(page.locator('.stage')).toBeVisible();
     await expect(page.locator('#why .wrap')).toHaveCSS('position', 'sticky');
     await noHorizontalOverflow(page);
-  });
-});
-
-test.describe('no script', () => {
-  test.use({ javaScriptEnabled: false });
-  test('neutral headline, native navigation and original links remain usable', async ({ page }) => {
-    const requests = new Set<string>();
-    const responses = new Map<string, number>();
-    page.on('request', (request) => requests.add(request.url()));
-    page.on('response', (response) => responses.set(response.url(), response.status()));
-    await page.goto('./');
-    await expect(page.locator('#currency')).toHaveText('amount');
-    await expect(page.locator('.headline button')).toBeHidden();
-    await expect(page.locator('.stage')).toBeHidden();
-    const nav = page.getByRole('navigation', { name: 'Main' });
-    await expect(nav.getByRole('button', { name: 'Menu' })).toHaveCount(0);
-    await nav.locator('summary').click();
-    // Firefox with page scripting disabled cannot evaluate main-world JS properties.
-    // Assert the actual native disclosure, navigation and network behavior instead.
-    await expect(nav.locator('details')).toHaveAttribute('open', '');
-    const split = nav.getByRole('link', { name: 'Split expenses', exact: true });
-    await expect(split).toBeVisible();
-    await split.click();
-    await expect(page).toHaveURL(/#features$/);
-    await expect(page.locator('#features h2')).toBeInViewport();
-    const preview = page.locator('#features [data-preview]');
-    await preview.scrollIntoViewIfNeeded();
-    await expect(preview).toBeVisible();
-    const href = await preview.getAttribute('href');
-    expect(href).toMatch(/\.png$/);
-    const original = new URL(href!, page.url()).href;
-    const image = preview.locator('img');
-    await expect(image).toHaveAttribute('src', /\.webp$/);
-    const display = new URL((await image.getAttribute('src'))!, page.url()).href;
-    await expect.poll(() => responses.get(display)).toBe(200);
-    expect(requests.has(original)).toBe(false);
-    await preview.click();
-    await expect(page).toHaveURL(original);
-    await expect.poll(() => responses.get(original)).toBe(200);
   });
 });

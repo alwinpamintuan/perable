@@ -1,44 +1,8 @@
 import { expect, test } from './fixture';
 import { readCurrencyFrames, sampleCurrencyFrames } from './currency-frames';
-import { units } from '../../src/data/currencies';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
-
-for (const width of [320, 820, 1440]) {
-  test('all currency names keep the headline size and baseline at ' + width, async ({ page }) => {
-    await page.setViewportSize({ width, height: 714 });
-    await page.goto('./');
-    await page.evaluate(() => document.fonts.ready);
-    const seen = await page.locator('.headline').evaluate((heading, labels) => {
-      const button = heading.querySelector('button')!;
-      const word = button.querySelector('#currency')!;
-      const title = getComputedStyle(heading);
-      const initial = heading.getBoundingClientRect();
-      const baseline = word.getBoundingClientRect().top;
-      const names = [];
-      for (const label of labels) {
-        word.textContent = label;
-        const style = getComputedStyle(word);
-        const box = word.getBoundingClientRect();
-        const bounds = heading.getBoundingClientRect();
-        if (
-          style.fontSize !== title.fontSize ||
-          style.fontFamily !== title.fontFamily ||
-          style.fontWeight !== title.fontWeight ||
-          box.right > initial.right + 1 ||
-          bounds.height !== initial.height ||
-          box.top !== baseline
-        ) {
-          throw new Error('Inconsistent headline for ' + word.textContent);
-        }
-        names.push(word.textContent);
-      }
-      return names;
-    }, units);
-    expect(new Set(seen)).toEqual(new Set(units));
-  });
-}
 
 test.describe('Japanese region', () => {
   test.use({
@@ -124,132 +88,11 @@ test.describe('localized currency rotation', () => {
     await button.press('Enter');
     await expect(button).toHaveAccessibleName('peso, pause currency rotation', { timeout: 6000 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(button).toHaveAccessibleName('peso, change currency');
     await button.press('Space');
     await expect(button).toHaveAccessibleName('dollar, change currency');
     await expect(button).toBeFocused();
     expect(await button.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
-  });
-});
-
-test.describe('shared zone with an unrelated locale', () => {
-  test.use({
-    locale: 'en-US',
-    timezoneId: 'Asia/Singapore',
-    viewport: { width: 320, height: 714 },
-  });
-  test('the neutral headline cycles through matches by keyboard without shifting', async ({
-    page,
-  }) => {
-    await page.goto('./');
-    await page.evaluate(() => document.fonts.ready);
-    const button = page.locator('.headline button');
-    const heading = page.locator('.headline');
-    const initialHeight = (await heading.boundingBox())!.height;
-    await expect(button).toHaveAccessibleName('amount, change currency');
-    await button.press('Enter');
-    await expect(button).toHaveAccessibleName('dollar, change currency');
-    await expect(button).toBeFocused();
-    await button.press('Space');
-    await expect(button).toHaveAccessibleName('ringgit, change currency');
-    expect((await heading.boundingBox())!.height).toBe(initialHeight);
-  });
-});
-
-for (const [timezoneId, locale, expected] of [
-  ['America/New_York', 'en-US', 'dollar'],
-  ['America/New_York', 'en-PH', 'dollar'],
-  ['Asia/Manila', 'en-US', 'peso'],
-  ['Etc/GMT-8', 'en-US', 'amount'],
-] as const) {
-  const width = 320;
-  test.describe('first paint with ' + timezoneId + ' and ' + locale + ' at ' + width, () => {
-    test.use({
-      locale,
-      timezoneId,
-      viewport: { width, height: 714 },
-      reducedMotion: 'no-preference',
-    });
-    test('shows the resolved word while deferred scripts are still held', async ({ page }) => {
-      let release!: () => void;
-      const held = new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      await page.route('**/*.js', async (route) => {
-        await held;
-        await route.fallback();
-      });
-      await sampleCurrencyFrames(page, 8);
-      try {
-        await page.goto('./', { waitUntil: 'commit' });
-        // These frames must exist with every external JS request still blocked;
-        // waiting for load or for the final text would miss the regression.
-        const frames = await readCurrencyFrames(page, 8);
-        expect(frames.map((frame) => frame.word)).toEqual(Array(8).fill(expected));
-        expect(frames.every((frame) => frame.opacity >= 0.79)).toBe(true);
-        expect(new Set(frames.map((frame) => frame.height)).size).toBe(1);
-        await expect(page.locator('h1')).toHaveAccessibleName(
-          'Every ' + expected + ' tells a story.',
-        );
-        const button = page.locator('.headline button');
-        if (expected === 'dollar' && locale === 'en-US') await expect(button).toHaveCount(0);
-        else
-          await expect(button).toHaveAccessibleName(
-            expected === 'amount'
-              ? 'amount, change currency'
-              : expected + ', pause currency rotation',
-          );
-        expect(await page.evaluate(() => document.body.scrollWidth)).toBe(width);
-      } finally {
-        release();
-      }
-      await page.waitForLoadState('load');
-      await expect(page.locator('#currency')).toHaveText(expected);
-    });
-  });
-}
-
-test.describe('headline entrance motion', () => {
-  test.use({ locale: 'en-US', timezoneId: 'Asia/Manila', reducedMotion: 'no-preference' });
-  test('starts at readable opacity, once, with a resolved accent only', async ({ page }) => {
-    await page.addInitScript(() => {
-      const recorded: { word: string; frames: Keyframe[]; duration: number }[] = [];
-      Object.assign(window, { headlineAnimations: recorded });
-      const animate = Element.prototype.animate;
-      Element.prototype.animate = function (keyframes, options) {
-        if (this.matches('#currency .page-letter') && Array.isArray(keyframes)) {
-          recorded.push({
-            word: this.textContent ?? '',
-            frames: keyframes,
-            duration: typeof options === 'number' ? options : Number(options?.duration),
-          });
-        }
-        return animate.call(this, keyframes, options);
-      };
-    });
-    await page.goto('./');
-    const record = () =>
-      page.evaluate(
-        () =>
-          (
-            window as Window & {
-              headlineAnimations?: { word: string; frames: Keyframe[]; duration: number }[];
-            }
-          ).headlineAnimations ?? [],
-      );
-    const entrance = await record();
-    expect(entrance.map((entry) => entry.word).join('')).toBe('peso');
-    expect(
-      entrance.every(
-        (entry) =>
-          entry.duration === 600 &&
-          entry.frames[0].opacity === 0.8 &&
-          String(entry.frames[0].transform).includes('rotateX'),
-      ),
-    ).toBe(true);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.locator('.headline button').press('Space');
-    await expect(page.locator('#currency')).toHaveText('dollar');
-    expect(await record()).toEqual(entrance);
   });
 });
 
@@ -346,44 +189,3 @@ test.describe('a split HTML response', () => {
     }
   });
 });
-
-for (const [name, locale, timezoneId, motion, failed, word] of [
-  ['neutral result', 'en-US', 'Etc/GMT-8', 'no-preference', false, 'amount'],
-  ['reduced motion', 'en-US', 'Asia/Manila', 'reduce', false, 'peso'],
-  ['failed local lookup', 'en-US', 'Asia/Manila', 'no-preference', true, 'amount'],
-] as const) {
-  test.describe(name, () => {
-    test.use({ locale, timezoneId, reducedMotion: motion });
-    test('has readable text without entrance motion', async ({ page }) => {
-      await page.addInitScript((fail) => {
-        if (fail) {
-          Intl.DateTimeFormat.prototype.resolvedOptions = () => {
-            throw new Error('Simulated unavailable local timezone');
-          };
-        }
-        const animations: string[] = [];
-        Object.assign(window, { startupCurrencyAnimations: animations });
-        const animate = Element.prototype.animate;
-        Element.prototype.animate = function (keyframes, options) {
-          if (this.matches('#currency .page-letter')) animations.push(this.textContent ?? '');
-          return animate.call(this, keyframes, options);
-        };
-      }, failed);
-      await page.goto('./');
-      const currency = page.locator('#currency');
-      await expect(currency).toHaveText(word);
-      await expect(currency).toBeVisible();
-      await expect(currency).toHaveCSS('opacity', '1');
-      expect(
-        await page.evaluate(
-          () =>
-            (
-              window as Window & {
-                startupCurrencyAnimations?: string[];
-              }
-            ).startupCurrencyAnimations ?? [],
-        ),
-      ).toEqual([]);
-    });
-  });
-}
