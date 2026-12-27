@@ -10,18 +10,7 @@ const names: Record<string, { 'displayName-count-one'?: string }> =
 const short: Record<string, string> = { ZWG: 'ZiG', PLN: 'złoty', PYG: 'guaraní', VND: 'đồng' };
 const date = new Date().toISOString().slice(0, 10);
 export const byRegion: Record<string, string> = {};
-const words = new Set([
-  'peso',
-  'dollar',
-  'yen',
-  'euro',
-  'pound',
-  'rupee',
-  'won',
-  'baht',
-  'real',
-  'franc',
-]);
+export const additional: Record<string, string[]> = {};
 for (const [region, periods] of Object.entries(regions)) {
   for (const period of periods) {
     const [[code, validity]] = Object.entries(period);
@@ -36,7 +25,9 @@ for (const [region, periods] of Object.entries(regions)) {
       short[code] ?? names[code]?.['displayName-count-one']?.split(' ').pop()?.toLowerCase();
     if (!unit) throw new Error('Missing currency label for ' + code);
     byRegion[region] ??= unit;
-    words.add(unit);
+    if (unit !== byRegion[region]) (additional[region] ??= []).push(unit);
   }
 }
-export const units = [...words];
+export const units = [
+  ...new Set([...Object.values(byRegion), ...Object.values(additional).flat()]),
+];

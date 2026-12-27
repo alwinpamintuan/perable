@@ -38,11 +38,30 @@
   display: grid;
   align-items: center;
 }
+/* Hold the name in place for a little less than half a screen. */
+.moving .scene.why {
+  display: block;
+  padding: 0;
+  min-height: calc(100svh + min(46svh, 440px));
+  scroll-margin-top: -2rem;
+}
+.moving .why .wrap {
+  position: sticky;
+  top: 0;
+  min-height: 100svh;
+  justify-content: center;
+}
 .moving .still,
 .moving .hero .display {
   display: none;
 }
 
+/* A direct link should reach both paydays even on a short desktop. */
+@media (min-width: 50.01rem) {
+  .moving #overview {
+    scroll-margin-top: calc(-2rem - 4svh);
+  }
+}
 .moving #overview .wrap {
   padding-bottom: 64svh;
 }
@@ -101,11 +120,6 @@
   .moving #overview .wrap {
     padding: 0 0 30svh;
   }
-  .moving .scene.why {
-    min-height: 86svh;
-    align-items: center;
-    padding-block: 4rem 5rem;
-  }
   .moving .scene .words {
     margin: 0;
     z-index: auto;
@@ -122,9 +136,6 @@
   .moving .stage .trace {
     height: 22%;
     top: 55%;
-    width: 142%;
-    max-width: none;
-    left: -21%;
   }
   .moving .stage .rig {
     z-index: 1;
@@ -142,25 +153,22 @@
 }
 @media (max-width: 42rem) and (prefers-reduced-motion: no-preference) {
   :is(.moving .words, .moving ~ section):not(:focus-within) {
-    &[data-entry='waiting'] :is(h2:not(.lesson), .lesson > *, .summary) {
+    &[data-entry='waiting'] :is(h2, .summary) {
       transform: translateY(12px);
     }
-    &[data-entry='waiting'] :is(.summary, .lesson em) {
+    &[data-entry='waiting'] .summary {
       transform: translateY(8px);
     }
-    &[data-entry='enter'] :is(h2:not(.lesson), .lesson > *, .summary) {
+    &[data-entry='enter'] :is(h2, .summary) {
       transition: transform 600ms var(--ease);
     }
-    &[data-entry='enter'] :is(.summary, .lesson em) {
+    &[data-entry='enter'] .summary {
       transition-duration: 500ms;
       transition-delay: 120ms;
     }
   }
 }
 @media (max-width: 42rem) {
-  .moving .scene.why {
-    min-height: 96svh;
-  }
   /* Normal document scrolling carries the copy above a single sticky device. */
   .moving .scene:not(.why) {
     scroll-margin-top: -2rem;

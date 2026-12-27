@@ -1,0 +1,80 @@
+---
+interface Props {
+  receipt?: boolean;
+}
+const { receipt = false } = Astro.props;
+---
+
+<span class:list={['page-word', { receipt }]}>
+  <span class="print">
+    <slot />
+  </span>
+  <span class="leaves" aria-hidden="true"></span>
+  {receipt && (
+    <svg viewBox="0 0 240 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M184 7C42 -4 3 5 2 54L6 54C7 9 43 1 184 10Q187 9 184 7Z" />
+      <path d="M2 53C-1 101 78 103 165 95C237 89 240 82 238 43L234 43C234 80 233 86 162 91C77 99 4 95 6 53Z" />
+      <path d="M238 44C237 3 183 -4 115 7Q111 9 116 10C182 2 233 7 234 44Z" />
+    </svg>
+  )}
+</span>
+
+<style>
+  .page-word {
+    display: inline-block;
+    position: relative;
+    white-space: nowrap;
+  }
+  .leaves {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    user-select: none;
+  }
+  .receipt {
+    margin-inline: 0.12em;
+  }
+  svg {
+    position: absolute;
+    pointer-events: none;
+    max-width: none;
+    fill: var(--coral);
+    left: -0.21em;
+    width: calc(100% + 0.44em);
+    height: 1.23em;
+    top: calc(50% - 0.6em);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .page-word[data-turn='waiting'] svg {
+      visibility: hidden;
+    }
+    .page-word:has(.leaves:not(:empty)) .print {
+      opacity: 0;
+    }
+    .page-word[data-turn='opening'] path:first-child {
+      animation: backstroke 250ms 600ms linear backwards;
+    }
+    .page-word[data-turn='opening'] path:nth-child(2) {
+      animation: stroke 250ms 850ms linear backwards;
+    }
+    .page-word[data-turn='opening'] path:last-child {
+      animation: backstroke 150ms 1100ms linear backwards;
+    }
+    @keyframes stroke {
+      from {
+        clip-path: inset(0 100% 0 0);
+      }
+      to {
+        clip-path: inset(0);
+      }
+    }
+    @keyframes backstroke {
+      from {
+        clip-path: inset(0 0 0 100%);
+      }
+      to {
+        clip-path: inset(0);
+      }
+    }
+  }
+</style>

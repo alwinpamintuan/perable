@@ -46,6 +46,7 @@ async function activeDisplay(page: Page) {
 }
 
 for (const [timezoneId, word] of [
+  ['America/New_York', 'dollar'],
   ['Asia/Manila', 'peso'],
   ['Etc/GMT-8', 'amount'],
 ] as const) {
@@ -105,8 +106,17 @@ for (const [timezoneId, word] of [
       await page.waitForLoadState('load');
       await expect(page.locator('#currency')).toHaveText(word);
       const button = page.locator('.headline button');
+      if (word === 'dollar') {
+        await expect(button).toHaveCount(0);
+        return;
+      }
+      if (word === 'peso') {
+        await button.press('Enter');
+        await expect(button).toHaveAccessibleName('peso, resume currency rotation');
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+      }
       await button.press('Enter');
-      await expect(page.locator('#currency')).toHaveText(word === 'amount' ? 'peso' : 'dollar');
+      await expect(page.locator('#currency')).toHaveText('dollar');
       await expect(button).toBeFocused();
     });
   });

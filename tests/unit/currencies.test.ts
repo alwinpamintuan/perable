@@ -1,14 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { byRegion, units } from '../../src/data/currencies.ts';
+import { additional, byRegion, units } from '../../src/data/currencies.ts';
 
-test('the CLDR data covers the localized starting words and the first rotation word', () => {
+test('the CLDR data covers the localized starting words', () => {
   assert.equal(byRegion.PH, 'peso');
   assert.equal(byRegion.JP, 'yen');
   assert.equal(byRegion.TW, 'dollar');
   assert.equal(byRegion.DE, 'euro');
   assert.equal(byRegion.VN, 'đồng');
-  assert.equal(units[0], 'peso');
 });
 
 test('each regional unit occurs exactly once in the rotation', () => {
@@ -17,7 +16,12 @@ test('each regional unit occurs exactly once in the rotation', () => {
   for (const name of Object.values(byRegion)) assert.ok(labels.has(name), name);
 });
 
-import { neutralWord, startingCurrency, territoriesByZone } from '../../src/scripts/currency.ts';
+import {
+  currencyOrder,
+  neutralWord,
+  startingCurrency,
+  territoriesByZone,
+} from '../../src/scripts/currency.ts';
 
 const choose = (locale: string, zone: string, offset = 0, date = '2026-01-15T12:00:00Z') =>
   startingCurrency(byRegion, locale, zone, new Date(date), offset);
@@ -60,4 +64,22 @@ test('generic time zone abbreviations never act as country evidence', () => {
   }
   assert.equal(choose('en-PH', 'HST', -600), neutralWord);
   assert.equal(choose('en-US', 'HST', -600), 'dollar');
+});
+
+test('rotation keeps the resolved first word and only adds relevant tenders', () => {
+  const order = (zone: string, ...languages: string[]) =>
+    currencyOrder(
+      choose(languages[0], zone),
+      byRegion,
+      additional,
+      territoriesByZone[zone] ?? [],
+      languages,
+    );
+  assert.deepEqual(order('America/New_York', 'en-US'), ['dollar']);
+  assert.deepEqual(order('Asia/Manila', 'en-PH'), ['peso', 'dollar']);
+  assert.deepEqual(order('Asia/Manila', 'ja-JP', 'de-DE', 'en'), ['peso', 'yen', 'euro', 'dollar']);
+  assert.deepEqual(order('Asia/Tokyo', 'ja-JP', 'ja', 'invalid_locale'), ['yen', 'dollar']);
+  assert.deepEqual(order('Asia/Thimphu', 'dz-BT'), ['ngultrum', 'rupee']);
+  assert.deepEqual(order('Asia/Singapore', 'en-MY'), ['ringgit', 'dollar']);
+  assert.deepEqual(order('UTC', 'und', 'invalid_locale'), ['amount']);
 });

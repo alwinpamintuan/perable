@@ -25,9 +25,57 @@ test.describe('without scripting', () => {
     await page.goto('./');
     await expect(page.locator('#currency')).toHaveText('amount');
     await expect(page.locator('.headline button')).toBeHidden();
+    await expect(page.locator('#why .bridge')).toHaveCSS('opacity', '1');
+    await expect(page.locator('#features .receipt svg')).toBeVisible();
+    await expect(page.locator('#why .name strong')).toHaveCSS('opacity', '1');
+    await expect(page.locator('.closing .personal')).toHaveCSS('opacity', '1');
     await page.locator('#features [data-preview]').click();
     await expect(page).toHaveURL(/split.*png$/);
   });
+});
+
+test('chapter letters turn once after clearing the phone and settle with reduced motion', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./#overview');
+  await page.evaluate(() => document.fonts.ready);
+  const amount = page.locator('#ledger .page-word');
+  const running = () => amount.evaluate((el) => el.getAnimations({ subtree: true }).length);
+  const scrollTo = (id: string) =>
+    page.locator(id).evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+
+  await expect(amount).toBeInViewport();
+  await expect(amount).toHaveAttribute('data-turn', 'waiting');
+  expect(await running()).toBe(0);
+  await scrollTo('#ledger');
+  await expect(amount).toHaveAttribute('data-turn', 'opening');
+  const delays = await amount.locator('.page-letter').evaluateAll((letters) =>
+    letters.map((letter) => {
+      const effect = letter.getAnimations()[0].effect as KeyframeEffect;
+      if (
+        !effect.getKeyframes().some((frame) => String(frame.transform).includes('rotateX(90deg)'))
+      ) {
+        throw new Error('Missing page turn');
+      }
+      return effect.getTiming().delay ?? 0;
+    }),
+  );
+  expect(delays).toHaveLength(4);
+  expect(delays[0]).toBeLessThan(delays[3]);
+  await expect(page.locator('#ledger h2')).toHaveAccessibleName('Where did today’s ₱679 go?');
+  await expect(amount.locator('.page-letter')).toHaveCount(0);
+  await scrollTo('#overview');
+  await scrollTo('#ledger');
+  await expect(amount).toBeInViewport();
+  expect(await running()).toBe(0);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await scrollTo('.closing');
+  const closing = page.locator('.closing .personal');
+  await expect(closing).toBeVisible();
+  expect(await closing.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
 });
 
 test.describe('mobile handset close-ups', () => {
@@ -136,7 +184,10 @@ test.describe('mobile handset close-ups', () => {
     await expect(split.locator('h2')).toHaveCSS('opacity', '1');
     await expect(heading).toHaveCSS('opacity', '1');
     await expect(summary).toHaveCSS('opacity', '1');
-    await move(0.56);
+    // Sample as the heading crosses the dock. The two shares below it
+    // make this chapter taller and bring the heading into view earlier.
+    const entry = 0.48;
+    await move(entry);
     const timings = await page.locator('#balances .words').evaluate((el) =>
       el
         .getAnimations({ subtree: true })
@@ -148,7 +199,7 @@ test.describe('mobile handset close-ups', () => {
     await expect(heading).toHaveCSS('transform', 'none');
     await expect(summary).toHaveCSS('transform', 'none');
     await move(0);
-    await move(0.56);
+    await move(entry);
     await expect(heading).toHaveCSS('opacity', '1');
     expect(await summary.evaluate((el) => el.getAnimations().length)).toBe(0);
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -432,3 +483,81 @@ test.describe('scroll-driven phone', () => {
     await expect(page.getByRole('dialog')).toHaveAccessibleName('Accounts on Android');
   });
 });
+
+for (const width of [390, 1440]) {
+  test('the name and lesson follow the scroll in both directions at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('./');
+    await page.evaluate(() => document.fonts.ready);
+    const frame = (section: string, top: number) =>
+      page.locator(section).evaluate(async (el, fraction) => {
+        scrollBy({
+          top: el.getBoundingClientRect().top - innerHeight * fraction,
+          behavior: 'instant',
+        });
+        await new Promise<void>((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done())),
+        );
+        return [...el.querySelectorAll<HTMLElement>('.pieces span,.leaf')].map((node) => ({
+          transform: node.style.transform,
+          opacity: node.style.opacity,
+        }));
+      }, top);
+    await expect(page.locator('#why .part')).toHaveText(['Pera', 'ble']);
+    const bridge = page.locator('#why .bridge');
+    const heading = page.locator('#why h2');
+    const position = async () => (await heading.boundingBox())!.y;
+    const separate = await frame('#why', -0.005);
+    const pinned = await position();
+    await expect(bridge).toHaveCSS('opacity', '0');
+    expect(separate).toHaveLength(7);
+    expect(separate.every((glyph) => glyph.opacity === '0')).toBe(true);
+    const halfway = await frame('#why', -0.23);
+    expect(
+      halfway.every((glyph) => glyph.transform.includes('rotateX') && glyph.opacity === '1'),
+    ).toBe(true);
+    await expect(page.locator('#why .pieces')).toBeVisible();
+    expect(await position()).toBeCloseTo(pinned, 0);
+    await expect(bridge).toHaveCSS('opacity', '0');
+    // The name is already whole before the first ink of the sentence.
+    await frame('#why', -0.34);
+    await expect(page.locator('#why .name strong')).toHaveCSS('opacity', '1');
+    await expect(bridge).toHaveCSS('opacity', '0');
+    await frame('#why', -0.39);
+    const ink = () => bridge.evaluate((el) => Number(getComputedStyle(el).opacity));
+    const partiallyOpen = await ink();
+    expect(partiallyOpen).toBeGreaterThan(0);
+    expect(partiallyOpen).toBeLessThan(1);
+    await frame('#why', -0.44);
+    await expect(bridge).toHaveCSS('opacity', '1');
+    expect(await position()).toBeCloseTo(pinned, 0);
+    await expect(page.locator('#why .name strong')).toHaveCSS('opacity', '1');
+    await frame('#why', -0.55);
+    expect(await position()).toBeLessThan(pinned - 50);
+    await frame('#why', -0.39);
+    expect(await ink()).toEqual(partiallyOpen);
+    await frame('#why', -0.34);
+    await expect(bridge).toHaveCSS('opacity', '0');
+    await expect(page.locator('#why .name strong')).toHaveCSS('opacity', '1');
+    expect(await frame('#why', -0.23)).toEqual(halfway);
+    expect(await position()).toBeCloseTo(pinned, 0);
+    expect(await frame('#why', -0.005)).toEqual(separate);
+    const statement = await frame('.closing', 0.04);
+    expect(statement.map((word) => word.opacity)).toEqual(['1', '1', '0', '0', '0']);
+    const question = await frame('.closing', -0.16);
+    expect(Number(question[3].opacity)).toBeGreaterThan(0);
+    expect(Number(question[3].opacity)).toBeLessThan(1);
+    const complete = await frame('.closing', -0.45);
+    expect(complete.every((word) => word.opacity === '1')).toBe(true);
+    await expect(page.locator('.lesson')).toBeInViewport({ ratio: 1 });
+    expect(await frame('.closing', -0.16)).toEqual(question);
+    expect(await frame('.closing', 0.04)).toEqual(statement);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(page.locator('.closing .personal')).toHaveCSS('transform', 'none');
+    await expect(page.locator('#why .wrap')).toHaveCSS('position', 'static');
+    await expect(bridge).toHaveCSS('opacity', '1');
+    await expect(bridge).toHaveCSS('transform', 'none');
+    await expect(page.locator('#why .name strong')).toHaveCSS('opacity', '1');
+  });
+}

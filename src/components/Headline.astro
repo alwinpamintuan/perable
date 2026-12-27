@@ -3,7 +3,18 @@ import { neutralWord } from '../scripts/currency';
 ---
 
 <h1 class="headline">
-  Every <span id="currency">{neutralWord}</span>
+  <span class="first">
+    Every{' '}
+    <span class="unit">
+      <span id="currency">{neutralWord}</span>
+      <svg class="ink" viewBox="0 0 240 18" preserveAspectRatio="none" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M2 14C45 4 167 -4 228 5Q239 7 239 10C187 5 87 8 9 17Q-2 18 2 14Z"
+        />
+      </svg>
+    </span>
+  </span>
   <em>tells a story.</em>
 </h1>
 
@@ -23,26 +34,53 @@ import { neutralWord } from '../scripts/currency';
     display: block;
     margin-top: 0.045em;
   }
+  .first,
+  .unit,
   #currency {
     display: inline-block;
+  }
+  .unit {
+    position: relative;
+  }
+  .ink {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    top: calc(50% + 0.565em);
+    height: 0.12em;
+    color: var(--coral);
+    pointer-events: none;
+  }
+  #currency {
     min-height: 44px;
+  }
+  #currency,
+  .first :global(button) {
     color: var(--accent);
   }
-  .headline :global(button) {
+  .first :global(button) {
+    position: relative;
     background: transparent;
     letter-spacing: inherit;
     min-height: 44px;
     touch-action: manipulation;
     border-radius: 0.1em;
   }
-  .headline :global(button) #currency {
-    text-decoration: underline dotted color-mix(in srgb, var(--accent) 55%, transparent);
-    text-decoration-thickness: 0.045em;
-    text-underline-offset: 0.14em;
+  .first :global(.outgoing) {
+    position: absolute;
+    inset: 0 auto 0 0;
+    margin-block: auto;
+    height: max-content;
+    width: max-content;
+    pointer-events: none;
+    user-select: none;
+  }
+  .first :global(.outgoing > *) {
+    opacity: 0;
   }
   @media (hover: hover) and (pointer: fine) {
-    .headline :global(button:hover) #currency {
-      text-decoration-color: currentColor;
+    .unit :global(button:hover) + .ink {
+      color: var(--accent);
     }
   }
   @media (max-width: 50rem) {

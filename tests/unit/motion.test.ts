@@ -128,3 +128,14 @@ test('the dock keeps the phone still and shows both balances down to the bottom 
     }
   }
 });
+
+test('the phone waits for the name to release before turning to the first feature', () => {
+  const route = [stops[0], { ...stops[1], hold: 400 }, { ...stops[2], id: 'features' }];
+  for (const mobile of [false, true]) {
+    const frame = (y: number) => transitionAt(route, y, mobile);
+    assert.equal(frame(1000).progress, 0);
+    assert.equal(frame(1400).progress, 0);
+    assert.equal(frame(1700).progress, 0.5);
+    assert.equal(frame(1200).progress, 0);
+  }
+});

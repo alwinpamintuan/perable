@@ -1,6 +1,7 @@
 ---
 import { brand } from '../data/brand';
 import '../styles/story.css';
+import PageTurn from '../components/PageTurn.astro';
 import WhyPerable from '../components/WhyPerable.astro';
 import Site from '../layouts/Site.astro';
 import Hero from '../components/Hero.astro';
@@ -28,9 +29,12 @@ import Lightbox from '../components/Lightbox.astro';
       <Fragment slot="title">
         You paid ₱900.
         <br />
-        You spent <span>₱300.</span>
+        You spent{' '}
+        <span class="spent">
+          <PageTurn receipt>₱300.</PageTurn>
+        </span>
       </Fragment>
-      Split three ways. Only your share counts as spending.
+      You split lunch three ways. Only your share counts as spending.
       <small class="sample-note">Fictional examples in Philippine pesos (₱).</small>
     </Chapter>
     <Chapter
@@ -39,17 +43,33 @@ import Lightbox from '../components/Lightbox.astro';
       alt="Owed to me ₱600. Sam and Alex each owe ₱300."
     >
       <Fragment slot="title">
-        What about the other <span class="owed">₱600?</span>
+        What about the other{' '}
+        <span class="owed">
+          <span class="balance-total">₱600</span>?
+        </span>
       </Fragment>
-      Sam and Alex each owe you ₱300. When they repay you, it’s not income.
+      <span class="shares" role="img" aria-label="Sam owes you ₱300 and Alex owes you ₱300.">
+        <span class="share">
+          <em>Sam</em>
+          <strong>₱300</strong>
+        </span>
+        <span class="plus" aria-hidden="true">
+          +
+        </span>
+        <span class="share">
+          <em>Alex</em>
+          <strong>₱300</strong>
+        </span>
+      </span>
+      Their repayments clear the balance without adding to your income.
     </Chapter>
     <Chapter
       id="overview"
       label="Overview"
       alt="In the fictional Manila book, net worth rises with ₱38,500 in 13th month pay on December 6 and ₱19,500 in midmonth pay on December 15."
     >
-      <Fragment slot="title">See the whole month.</Fragment>
-      See how paydays and purchases shape your net worth, and what bills are coming.
+      <Fragment slot="title">What changed this month?</Fragment>
+      Two paydays lifted your net worth. See what you spent and which bills are next.
     </Chapter>
     <Chapter
       id="ledger"
@@ -58,9 +78,14 @@ import Lightbox from '../components/Lightbox.astro';
       alt="December Ledger. Today’s ₱679 includes a ₱279 Grab ride, ₱315 for chicken inasal and ₱85 for the train home."
     >
       <Fragment slot="title">
-        Where did today’s <span class="spent">₱679</span> go?
+        Where did today’s{' '}
+        <span class="spent">
+          <PageTurn>₱679</PageTurn>
+        </span>{' '}
+        go?
       </Fragment>
-      Grab ₱279, chicken inasal ₱315, train ₱85. Search by account or category; correct any entry.
+      ₱279 for Grab, ₱315 for chicken inasal and ₱85 for the train home. Search by account or
+      category to correct an entry.
     </Chapter>
     <Chapter
       id="accounts"
@@ -68,7 +93,10 @@ import Lightbox from '../components/Lightbox.astro';
       alt="Accounts grouped by type with assets, liabilities and net worth."
     >
       <Fragment slot="title">
-        Two rides. <span class="owed">Two accounts.</span>
+        Two rides.{' '}
+        <span class="owed">
+          Two <PageTurn>accounts.</PageTurn>
+        </span>
       </Fragment>
       Grab from Pocket Pay, train from cash. See cash, savings and cards together, minus debts.
     </Chapter>
@@ -80,7 +108,9 @@ import Lightbox from '../components/Lightbox.astro';
       <div slot="lead" class="due-date" aria-hidden="true">
         Dec <strong>31</strong>
       </div>
-      <Fragment slot="title">What’s left after bills?</Fragment>
+      <Fragment slot="title">
+        What’s left after <PageTurn>bills?</PageTurn>
+      </Fragment>
       Your phone bill is <strong class="bill">₱550</strong>. See estimated cash after the bills
       you’ve recorded.
     </Chapter>
@@ -90,7 +120,9 @@ import Lightbox from '../components/Lightbox.astro';
       reverse
       alt="The Books switcher with a household book, a protected book and Studio."
     >
-      <Fragment slot="title">One book for home. One for work.</Fragment>
+      <Fragment slot="title">
+        One book for home. One for <PageTurn>work.</PageTurn>
+      </Fragment>
       Household and Studio keep their accounts, categories and reports separate.
     </Chapter>
     <Chapter
@@ -99,17 +131,48 @@ import Lightbox from '../components/Lightbox.astro';
       reverse
       alt="Ledger with all amounts hidden while categories and account names remain visible."
     >
-      <Fragment slot="title">Your money stays yours.</Fragment>
-      Works offline without sign-up. Books stay on your device. Hide amounts, protect books and save
-      encrypted backups.
+      <Fragment slot="title">
+        Your story stays <PageTurn>yours.</PageTurn>
+      </Fragment>
+      Hide amounts on the train home. Your books stay on your device. Protect them and save
+      encrypted backups. Perable works offline without sign-up.
     </Chapter>
   </div>
-  <section class="wrap closing">
-    <img src={brand.symbol} alt="" width="72" height="72" />
-    <h2 class="lesson">
-      <span>Every story has a lesson.</span>
-      <em>What will yours teach you?</em>
-    </h2>
+  <section class="closing">
+    <div class="wrap epilogue">
+      <div class="finale">
+        <div class="keepsake" aria-hidden="true">
+          <div class="last-slip">
+            <span>Lunch for three</span>
+            <span>
+              Paid <b>₱900</b>
+            </span>
+            <span>
+              Your share <b class="circled">₱300</b>
+            </span>
+            <span>
+              Owed to you <b>₱600</b>
+            </span>
+          </div>
+          <img src={brand.symbol} alt="" width="72" height="72" />
+        </div>
+        <h2 class="lesson">
+          <span>
+            <span class="leaf">Every story</span> <span class="leaf">has a lesson.</span>
+          </span>
+          <em>
+            <span class="leaf">What will</span>{' '}
+            <span class="leaf personal">
+              yours
+              <svg aria-hidden="true" viewBox="0 0 160 15" preserveAspectRatio="none">
+                <path d="M1 12 Q51 -2 154 4 L159 8 Q80 4 4 15Z" fill="currentColor" />
+              </svg>
+            </span>{' '}
+            <span class="leaf">teach you?</span>
+          </em>
+        </h2>
+      </div>
+    </div>
   </section>
   <section class="wrap availability" id="platforms" tabindex="-1">
     <h2>Starting with Android.</h2>
@@ -135,12 +198,61 @@ import Lightbox from '../components/Lightbox.astro';
       filter: none;
     }
   }
-  .story :global(#features h2) span,
   .spent {
     color: var(--coral);
   }
   .owed {
     color: var(--income);
+  }
+  .balance-total {
+    display: inline-block;
+  }
+  .shares {
+    display: flex;
+    width: min(100%, 17em);
+    align-items: baseline;
+    justify-content: space-evenly;
+    margin: 0 0 0.8em;
+    text-align: center;
+  }
+  .share {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.18em;
+  }
+  .share strong {
+    color: var(--income);
+    font-size: 1.65em;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    font-weight: var(--semibold);
+  }
+  @media (min-width: 64rem) {
+    .share strong {
+      font-size: 2em;
+    }
+    .share em {
+      font-size: 1.15em;
+    }
+    .shares {
+      width: min(100%, 19em);
+    }
+  }
+  .share em {
+    font-size: 1.05em;
+    color: var(--text);
+    line-height: 1.15;
+  }
+  .shares .plus {
+    font-size: 1.35em;
+    font-weight: 300;
+    align-self: flex-start;
+    line-height: 1.3;
+  }
+  @media (max-width: 50rem) {
+    .shares {
+      margin-inline: auto;
+    }
   }
   .sample-note {
     display: block;
@@ -161,7 +273,7 @@ import Lightbox from '../components/Lightbox.astro';
     .owed {
       white-space: nowrap;
     }
-    .closing h2 span {
+    .closing h2 > span {
       display: block;
     }
   }
@@ -219,22 +331,129 @@ import Lightbox from '../components/Lightbox.astro';
       order: 2;
     }
   }
-  .closing,
+  .epilogue,
   .availability {
     position: relative;
     padding-block: var(--space);
     text-align: center;
   }
-  .closing img {
+  .closing {
+    position: relative;
+    overflow: clip;
+  }
+  .finale {
+    position: relative;
+    isolation: isolate;
+  }
+  .finale::before {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset: -80% -10%;
+    z-index: -1;
+    background: radial-gradient(ellipse closest-side, #36d29c1a, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.moving) ~ .closing {
+      min-height: 145svh;
+    }
+    :global(.moving) ~ .closing .epilogue {
+      min-height: 90svh;
+      padding-block: 5svh;
+      position: sticky;
+      top: 5svh;
+      display: grid;
+      align-items: center;
+    }
+  }
+  .closing .leaf {
+    position: relative;
+    display: inline-block;
+    transform-origin: 50% 90%;
+  }
+  .personal svg {
+    transform-origin: left center;
+    position: absolute;
+    left: 0;
+    bottom: -0.15em;
+    width: 100%;
+    height: 0.11em;
+    color: var(--coral);
+  }
+  .keepsake {
+    position: relative;
+    width: 72px;
+    height: 72px;
     margin: 0 auto 2rem;
   }
+  .last-slip {
+    display: none;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    width: 12em;
+    padding: 1.5em 1.2em 1.35em;
+    color: #251f1b;
+    font:
+      600 clamp(12px, 1.65svh, 15px)/1.45 'Courier New',
+      monospace;
+    background: linear-gradient(108deg, #c6bfb5, #fffaf3 26%, #f8f3ed 70%, #d9d2ca);
+    mask:
+      conic-gradient(from 135deg at top, black 90deg, transparent 0) top / 8px 5px repeat-x,
+      linear-gradient(black, black) center / 100% calc(100% - 8px) no-repeat,
+      conic-gradient(from -45deg at bottom, black 90deg, transparent 0) bottom / 8px 5px repeat-x;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.moving) ~ .closing .last-slip {
+      display: block;
+    }
+  }
+  .last-slip span:first-child {
+    display: block;
+    padding-bottom: 0.35em;
+    border-bottom: 1px dashed;
+    margin-bottom: 0.4em;
+  }
+  .last-slip span + span {
+    display: flex;
+    justify-content: space-between;
+  }
+  .last-slip::after {
+    content: '';
+    display: block;
+    width: 62%;
+    margin: 0.8em auto 0;
+    height: 1.2em;
+    background: repeating-linear-gradient(
+      90deg,
+      #272321 0 1px,
+      transparent 1px 3px,
+      #272321 3px 5px,
+      transparent 5px 6px,
+      #272321 6px 7px,
+      transparent 7px 9px
+    );
+  }
+  .circled {
+    position: relative;
+  }
+  .circled::after {
+    content: '';
+    position: absolute;
+    inset: 0 -0.5em;
+    border: 1.5px solid #e05c45;
+    rotate: -7deg;
+    border-radius: 54% 47% 52% 48%;
+  }
   .closing h2 {
-    font-size: clamp(1.875rem, 4.75vw, 4.75rem);
+    font-size: clamp(1.875rem, min(6.3vw, 9svh), 6.25rem);
   }
   .closing em {
     display: block;
     color: var(--accent);
-    margin-top: 0.125em;
+    margin-top: 0.28em;
+    line-height: 1.17;
     text-wrap: balance;
   }
   .availability {

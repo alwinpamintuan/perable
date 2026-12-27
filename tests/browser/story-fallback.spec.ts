@@ -114,10 +114,13 @@ for (const [width, height] of [
 ]) {
   test.describe('readable Why and chapter copy at ' + width, () => {
     test.use({ viewport: { width, height }, reducedMotion: 'no-preference' });
-    test('Why never dims, including a mid-scroll frame and direct anchor', async ({ page }) => {
+    test('The word origins stay readable throughout the reveal and on a direct jump', async ({
+      page,
+    }) => {
       await page.goto('./');
       await expect(page.locator('.stage')).toBeVisible();
-      const paragraphs = page.locator('.why p');
+      const paragraphs = page.locator('.why .origins p');
+      await expect(paragraphs).toHaveCount(2);
       const opacity = () =>
         paragraphs.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).opacity));
       expect(await opacity()).toEqual(Array(await paragraphs.count()).fill('1'));

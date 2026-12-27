@@ -84,6 +84,11 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow-wrap: anywhere;
 }
+.page-letter {
+  display: inline-block;
+  white-space: pre;
+  transform-origin: 50% 58%;
+}
 img,
 svg {
   display: block;

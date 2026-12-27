@@ -14,6 +14,7 @@ export interface StoryLayout {
   zoomed: boolean;
   height: number;
   viewportHeight: number;
+  readingHeight: number;
   start: number;
   bottom: number;
   chartOffset: number;
@@ -85,9 +86,8 @@ export function measureStoryLayout(
       angles: policy.desktopAngles ?? [3, -side * 11, side * 2],
     };
     if (mobile && policy.role !== 'hero') {
-      const anchor = policy.role === 'name' ? section.getBoundingClientRect().top + scrollY : top;
       // Native fragment navigation rounds its destination to a CSS pixel.
-      stop.at = dock && link ? Math.round(anchor) : anchor - height * 0.04;
+      stop.at = dock && link ? Math.round(top) : top - height * 0.04;
       stop.x = storyWidth / 2;
       const device = dock
         ? isChart
@@ -97,6 +97,13 @@ export function measureStoryLayout(
       stop.y = device.y;
       stop.width = device.width;
       stop.angles = [0, dock ? 0 : left ? 4 : -4, 0];
+    }
+    if (policy.role === 'name') {
+      // The sticky wrapper moves relative to the section. Its top depends
+      // on where we measured, so use the section to anchor the whole hold.
+      const bounds = section.getBoundingClientRect();
+      stop.at = bounds.top + scrollY;
+      stop.hold = Math.max(0, bounds.height - content.height);
     }
     if (policy.role === 'hero') {
       stop.at = Math.max(0, origin + art.height * 0.48 - height * (mobile ? 0.68 : 0.5));
@@ -144,6 +151,7 @@ export function measureStoryLayout(
     zoomed,
     height,
     viewportHeight,
+    readingHeight: mobile ? (dock?.top ?? height * 0.36) - height * 0.04 : height * 0.8,
     start,
     bottom,
     chartOffset,

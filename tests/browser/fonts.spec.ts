@@ -22,7 +22,7 @@ async function expectCustomInter(page: Page, selector: string) {
 test('peso symbol uses Inter, not a system fallback', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('#features h2 span').first()).toContainText('₱');
-  await expectCustomInter(page, '#features h2 span');
+  await expectCustomInter(page, '#features h2 .print');
 });
 for (const [locale, timezoneId, word] of [
   ['pl-PL', 'Europe/Warsaw', 'złoty'],

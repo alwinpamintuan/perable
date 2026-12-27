@@ -87,10 +87,7 @@ export function readStoryDOM(story: HTMLElement) {
   const chartParent = chart.parentElement;
   if (!chartParent) throw new Error('The chart must have an authored parent');
 
-  const ending = [...document.querySelectorAll<HTMLElement>('.closing, #platforms')].map(
-    copyElements,
-  );
-  const why = [...story.querySelectorAll<HTMLElement>('.why p')];
+  const ending = [...document.querySelectorAll<HTMLElement>('#platforms')].map(copyElements);
   return {
     story,
     stage,
@@ -113,7 +110,6 @@ export function readStoryDOM(story: HTMLElement) {
     chartNext: chart.nextSibling,
     chartScene,
     title: chartScene.words,
-    why,
     scenes,
     screens,
     copy,
@@ -154,7 +150,6 @@ export function validateStoryDOM(dom: StoryDOM): boolean {
       dom.roll,
       dom.chart,
       ...dom.screens,
-      ...dom.why,
     ].every((element) => dom.story.contains(element)) &&
     [...dom.copy, ...dom.ending].every(({ words, heading }) => words.contains(heading))
   );
@@ -186,7 +181,6 @@ export function captureStaticState(dom: StoryDOM) {
     dom.roll,
     dom.chart,
     dom.title,
-    ...dom.why,
     ...dom.screens,
   ];
   const styles = styled.map((node) => ({ node, value: node.getAttribute('style') }));

@@ -1,61 +1,79 @@
 ---
-// Follow the December net worth steps in the Overview capture from Dec 1 to 26.
-const december =
-  'M-5 394H141V395H211V397H245V441H280V306H384V329H454V334H488V317H523V320H592V252H627V260H696V268H800V275H869V284H974V287H1085';
+// Step positions in the Dec 1–26 Overview capture, including the two deposits.
+const steps = [
+  [-5, 394],
+  [141, 395],
+  [211, 397],
+  [245, 441],
+  [280, 306],
+  [384, 329],
+  [454, 334],
+  [488, 317],
+  [523, 320],
+  [592, 252],
+  [627, 260],
+  [696, 268],
+  [800, 275],
+  [869, 284],
+  [974, 287],
+  [1085, 287],
+];
+const charts = ['panorama', 'december'].map((layout) => {
+  // Leave a gap in the middle of the wide drawing for the handset.
+  const x = (value: number) =>
+    layout === 'december' ? value : value <= 454 ? value * 0.62 : 1080 - (1080 - value) * 0.62;
+  const path = steps
+    .map(([left, top], i) => (i ? 'H' + x(left) + 'V' + top : 'M' + x(left) + ' ' + top))
+    .join('');
+  const deposits = [
+    { step: 4, day: 6, label: '13th month pay' },
+    { step: 9, day: 15, label: 'Midmonth pay' },
+  ].map(({ step, day, label }) => {
+    const [left, top] = steps[step];
+    return { day, label, at: x(left) / 1080, top: (top - 167) / 354 };
+  });
+  return { layout, path, deposits };
+});
 ---
 
 <div class="trace" aria-hidden="true">
-  <svg class="panorama" viewBox="0 0 1440 340" preserveAspectRatio="none">
-    <defs>
-      <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">
-        <circle cx="2" cy="2" r="1.25" fill="currentColor" />
-      </pattern>
-      <linearGradient id="falloff" x2="0" y2="1">
-        <stop stop-color="white" stop-opacity=".46" />
-        <stop offset="1" stop-color="white" stop-opacity="0" />
-      </linearGradient>
-      <mask id="shade">
-        <rect width="1440" height="340" fill="url(#falloff)" />
-      </mask>
-      <path
-        id="steps"
-        d="M-4 193H64V152H207V78H363V40H537V148H862V24H1100V79H1220V109H1330V135H1387V105H1444"
-      />
-    </defs>
-    <use href="#steps" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="3" />
-    <path
-      d="M-4 193H64V152H207V78H363V40H537V148H862V24H1100V79H1220V109H1330V135H1387V105H1444V340H-4Z"
-      fill="url(#dots)"
-      mask="url(#shade)"
-    />
-    <circle cx="207" cy="78" r="8" fill="currentColor" />
-    <circle cx="1220" cy="109" r="8" fill="currentColor" />
-  </svg>
-  <div class="december">
-    <svg viewBox="0 167 1080 354" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id="area" x2="0" y2="1">
-          <stop stop-color="currentColor" stop-opacity=".29" />
-          <stop offset="1" stop-color="currentColor" stop-opacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={december + 'V521H-5Z'} fill="url(#area)" />
-      <path
-        d={december}
-        fill="none"
-        stroke="currentColor"
-        vector-effect="non-scaling-stroke"
-        stroke-linejoin="round"
-        stroke-width="2"
-      />
-    </svg>
-    <!-- Dec 6 (280,306) and Dec 15 (592,252) in the capture's chart coordinates. -->
-    <span class="bonus">13th month pay</span>
-    <span class="salary">Midmonth pay</span>
-  </div>
+  {charts.map(({ layout, path, deposits }) => (
+    <div class={layout}>
+      <svg viewBox="0 167 1080 354" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id={layout + '-area'} x2="0" y2="1">
+            <stop stop-color="currentColor" stop-opacity=".29" />
+            <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={path + 'V521H-5Z'} fill={'url(#' + layout + '-area)'} />
+        <path
+          d={path}
+          fill="none"
+          stroke="currentColor"
+          vector-effect="non-scaling-stroke"
+          stroke-linejoin="round"
+          stroke-width="2"
+        />
+      </svg>
+      {deposits.map(({ label, day, at, top }) => (
+        <span class="payday" style={{ '--at': at, top: top * 100 + '%' }}>
+          <small>Dec {day}</small>
+          {label}
+        </span>
+      ))}
+    </div>
+  ))}
 </div>
 
 <style>
+  @media (min-width: 50.01rem) {
+    :global(.story:not(.moving)) .trace {
+      top: auto;
+      bottom: 12%;
+      height: min(25%, 21svh);
+    }
+  }
   .trace {
     position: absolute;
     width: 100%;
@@ -63,13 +81,65 @@ const december =
     top: 47%;
     left: 0;
     color: var(--mint);
+    pointer-events: none;
+    --draw: 1;
   }
+  .panorama,
+  .december,
   svg {
     width: 100%;
     height: 100%;
   }
+  svg {
+    clip-path: inset(0 calc(100% - var(--draw) * 100%) 0 0);
+  }
   .december {
     display: none;
+  }
+  .payday {
+    --anchor: 50%;
+    --shown: clamp(0, (var(--draw) - var(--at)) * 9, 1);
+    position: absolute;
+    left: calc(var(--at) * 100%);
+    translate: calc(-1 * var(--anchor)) calc(-100% - 13px);
+    transform-origin: var(--anchor) calc(100% + 13px);
+    opacity: var(--shown);
+    transform: perspective(16em) rotateX(calc((var(--shown) - 1) * 68deg));
+    white-space: nowrap;
+    font-size: clamp(0.8125rem, 1.25vw, 1.125rem);
+    font-weight: var(--medium);
+    line-height: 1.25;
+    color: var(--mint);
+  }
+  small {
+    display: block;
+    font-size: 0.8em;
+    margin-bottom: 0.2em;
+    color: var(--quiet);
+  }
+  .payday::after {
+    content: '';
+    position: absolute;
+    top: calc(100% + 13px);
+    left: var(--anchor);
+    translate: -50% -50%;
+    width: 9px;
+    aspect-ratio: 1;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 6px #39dfa528,
+      0 0 22px #39dfa5ab;
+  }
+  @media (max-width: 90rem) {
+    .payday:last-child {
+      --anchor: 14%;
+    }
+  }
+  @media (max-width: 50rem) {
+    small {
+      display: none;
+    }
   }
   @media (max-width: 42rem) {
     .panorama {
@@ -77,39 +147,6 @@ const december =
     }
     .december {
       display: block;
-      height: 100%;
-    }
-    .bonus {
-      top: 39.27%;
-      left: 25.93%;
-      --anchor: 50%;
-    }
-    .salary {
-      top: 24%;
-      left: 54.81%;
-      --anchor: 14%;
-    }
-    .december span {
-      position: absolute;
-      translate: calc(-1 * var(--anchor)) calc(-100% - 13px);
-      white-space: nowrap;
-      font-size: 0.8125rem;
-      font-weight: var(--medium);
-      color: var(--mint);
-    }
-    .december span::after {
-      content: '';
-      position: absolute;
-      top: calc(100% + 13px);
-      left: var(--anchor);
-      translate: -50% -50%;
-      width: 9px;
-      aspect-ratio: 1;
-      background: var(--accent);
-      border-radius: 50%;
-      box-shadow:
-        0 0 0 6px #39dfa528,
-        0 0 22px #39dfa5ab;
     }
   }
 </style>

@@ -78,3 +78,37 @@ export function startingCurrency(
     offsetMinutes,
   );
 }
+
+export function currencyOrder(
+  first: string,
+  byRegion: Record<string, string>,
+  additional: Record<string, string[]>,
+  territories: readonly string[],
+  languages: readonly string[],
+) {
+  const locales: Intl.Locale[] = [];
+  for (const tag of new Set(languages)) {
+    try {
+      const locale = new Intl.Locale(tag);
+      locales.push(locale);
+    } catch {
+      // Ignore malformed preferences without losing the remaining signals.
+    }
+  }
+
+  // Prefer explicit regions, then infer a likely region for each language and script.
+  const regions = new Set<string | undefined>(territories);
+  for (const locale of locales) regions.add(locale.region);
+  for (const { language, script } of locales) {
+    if (!language || language === 'und') continue;
+    regions.add(new Intl.Locale(language, { script }).maximize().region);
+  }
+
+  const names = new Set([first]);
+  for (const region of regions) {
+    if (!region || !Object.hasOwn(byRegion, region)) continue;
+    names.add(byRegion[region]);
+    for (const other of additional[region] ?? []) names.add(other);
+  }
+  return [...names];
+}

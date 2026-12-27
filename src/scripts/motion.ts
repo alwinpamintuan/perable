@@ -2,6 +2,7 @@
 export type Keyframe = {
   id: string;
   at: number;
+  hold?: number;
   x: number;
   y: number;
   width: number;
@@ -56,7 +57,8 @@ export function transitionAt<T extends Keyframe>(
   const index = next < 0 ? stops.length - 1 : Math.max(0, next - 1);
   const from = stops[index];
   const to = stops[index + 1] ?? from;
-  const progress = clamp((scroll - from.at) / Math.max(1, to.at - from.at));
+  const departure = from.at + (from.hold ?? 0);
+  const progress = clamp((scroll - departure) / Math.max(1, to.at - departure));
   const toCenter = !mobile && to.id === 'overview';
   // The hero and exit keep moving outside the regular turn window.
   const canRest = index > 0 && from !== to && !(mobile && from.id === 'why');

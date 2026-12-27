@@ -8,7 +8,7 @@ const chapterHashes = chapters.map(({ id }) => '#' + id);
 
 test.use({ viewport: { width: 390, height: 714 }, hasTouch: true });
 
-test('the shared chapter index covers every story destination except dedicated top links', () => {
+test('the Features menu covers every story destination except dedicated top links', () => {
   expect(chapters.map(({ id }) => id)).toEqual(
     storySceneIds.filter((id) => !['hero', 'why', 'privacy'].includes(id)),
   );
@@ -96,17 +96,15 @@ for (const width of [390, 1440]) {
   test.describe('native chapter wayfinding at ' + width, () => {
     test.use({ viewport: { width, height: 844 }, reducedMotion: 'no-preference' });
 
-    test('header disclosure and footer index reach every chapter using real anchors', async ({
-      page,
-    }) => {
+    test('Features reaches every chapter and the footer returns to the top', async ({ page }) => {
       await page.goto('./');
       const nav = page.getByRole('navigation', { name: 'Main' });
-      const footer = page.getByRole('navigation', { name: 'Chapters' });
+      const footer = page.getByRole('contentinfo');
       const features = nav.locator('summary');
-      await expect(footer.getByRole('link')).toHaveCount(chapters.length);
+      await expect(footer.getByRole('link')).toHaveCount(1);
       expect(
-        await footer
-          .getByRole('link')
+        await nav
+          .locator('.feature-panel a')
           .evaluateAll((links) => links.map((el) => el.getAttribute('href'))),
       ).toEqual(chapterHashes);
       for (const { id, label } of chapters) {
@@ -124,13 +122,14 @@ for (const width of [390, 1440]) {
             'false',
           );
       }
-      await footer.getByRole('link', { name: 'Ledger', exact: true }).click();
-      await expect(page).toHaveURL(/#ledger$/);
-      await expect(page.locator('#ledger h2')).toBeInViewport();
+      await footer.getByRole('link', { name: 'Back to top' }).click();
+      await expect(page).toHaveURL(/#top$/);
+      await expect(page.locator('h1')).toBeInViewport();
       await page.goBack();
       await expect(page).toHaveURL(/#books$/);
       await page.goForward();
-      await expect(page).toHaveURL(/#ledger$/);
+      await expect(page).toHaveURL(/#top$/);
+      await expect(page.locator('h1')).toBeInViewport();
       await page.goto('./#bills');
       await expect(page.locator('#bills h2')).toBeInViewport();
       await expect(page.locator('.story')).toHaveClass(/\bmoving\b/);

@@ -1,3 +1,4 @@
+import { storyReveals } from './reveals';
 import { Euler } from 'three/src/math/Euler.js';
 import { Matrix4 } from 'three/src/math/Matrix4.js';
 
@@ -46,9 +47,9 @@ export function mountStory() {
     roll,
     chart,
     title,
-    why,
     screens,
   } = dom;
+  const reveals = storyReveals(story);
   const restoreStatic = captureStaticState(dom);
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const compact = matchMedia('(max-width: 42rem)');
@@ -91,7 +92,10 @@ export function mountStory() {
     ledgerImage.removeAttribute('src');
     const enhanced = !!layout || story.classList.contains('moving');
     layout = undefined;
-    if (enhanced) restoreStatic();
+    if (enhanced) {
+      reveals.reset();
+      restoreStatic();
+    }
   }
 
   function fail(error: unknown) {
@@ -134,6 +138,7 @@ export function mountStory() {
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
       layout = next;
+      reveals.measure(next);
       for (const { words } of next.pending) words.dataset.entry = 'waiting';
       paper.style.left = next.art.left + 'px';
       paper.style.top = next.art.top + scrollY + 'px';
@@ -154,6 +159,7 @@ export function mountStory() {
     frame = 0;
     if (!layout || failed) return;
     try {
+      reveals.render(scrollY);
       renderStory(layout);
     } catch (error) {
       fail(error);
@@ -323,10 +329,6 @@ export function mountStory() {
     roll.style.transform = 'translateY(' + lift * 68 + 'px)';
     roll.style.opacity = String(1 - lift);
     veil.style.opacity = mobile && scroll < stops[1].at ? '0' : '1';
-    why.forEach((line, n) => {
-      const reveal = smooth((intro - 0.1 - n * 0.105) / 0.46);
-      line.style.transform = 'translateY(' + (1 - reveal) * 22 + 'px)';
-    });
   }
 
   function renderChart(
@@ -334,30 +336,25 @@ export function mountStory() {
     { stops, overviewIndex, height, zoomed, mobile, chartOffset }: StoryLayout,
   ) {
     const distance = Math.max(-1, Math.min(1, (scroll - stops[overviewIndex].at) / height));
+    // The labels open at their own x positions as the line reaches them.
+    const duration = zoomed ? 0.155 : 0.21;
+    const draw = smooth(1 + distance / duration);
+    chart.style.setProperty('--draw', String(draw));
     if (zoomed) {
       title.style.transform = '';
-      // Open the chart outwards from payday as it rises over the rim.
-      // Then let it trail the copy briefly on the way to Ledger.
-      const closed = smooth((-distance - 0.015) / 0.15);
-      const parallax = distance < 0 ? 0.14 : 0.42;
-      chart.style.opacity = String(1 - closed - smooth((distance - 0.11) / 0.17));
-      chart.style.clipPath = `inset(-1rem ${closed * 74}% 0 ${closed * 26}%)`;
+      // Keep the line clear of the rising link and the top of the dock.
+      const parallax = 0.42;
+      chart.style.opacity = String(1 - smooth((distance - 0.11) / 0.17));
       chart.style.transform = `translateY(${distance * height * parallax}px)`;
       return;
     }
-    chart.style.clipPath = '';
     if (!mobile) {
       const shift = smooth((-distance - 0.015) / 0.175);
       title.style.transform =
         'translateX(' + -chartOffset * shift + 'px) scale(' + (1 - shift * 0.24) + ')';
     } else title.style.transform = '';
     chart.style.opacity = String(1 - smooth((Math.abs(distance) - 0.12) / 0.4));
-    chart.style.transform =
-      'translateY(' +
-      distance * 110 +
-      'px) scaleX(' +
-      (1 - 0.5 * smooth(Math.abs(distance) * 2)) +
-      ')';
+    chart.style.transform = `translateY(${distance * 110}px)`;
   }
 
   rig.addEventListener('click', () => active?.click(), { signal });

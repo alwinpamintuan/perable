@@ -1,14 +1,8 @@
 ---
 import { chapterGroups } from '../data/chapter-links';
-
-interface Props {
-  compact?: boolean;
-}
-
-const { compact = false } = Astro.props;
 ---
 
-<div class:list={['chapter-groups', { compact }]}>
+<div class="chapter-groups">
   {chapterGroups.map(({ label, links }) => (
     <div>
       <p class="group-name">{label}</p>
@@ -57,24 +51,6 @@ const { compact = false } = Astro.props;
       text-decoration: underline;
       text-underline-offset: 0.2em;
     }
-  }
-  .compact {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-    gap: 0.75rem 1.5rem;
-  }
-  .compact .group-name {
-    padding: 0;
-  }
-  .compact ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 1rem;
-  }
-  .compact a {
-    padding: 0;
-  }
-  .compact a:focus-visible {
-    outline-offset: 2px;
   }
   @media (max-width: 42rem) {
     .chapter-groups {

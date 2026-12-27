@@ -1,5 +1,8 @@
 ---
 import { brand } from '../data/brand';
+
+// Glyph boundaries in the 476 × 108 wordmark. Each piece uses the same SVG as the final mark.
+const edges = [0, 96.5, 161, 221, 293, 372, 413, 476];
 ---
 
 <section id="why" class="scene why" data-scene="why" tabindex="-1">
@@ -8,22 +11,44 @@ import { brand } from '../data/brand';
       <h2>
         Why <img src={brand.wordmark} alt="Perable" width="476" height="108" />?
       </h2>
-      <p>
-        <em>Pera.</em> Filipino for money.
-      </p>
-      <p>
-        <em>Parable.</em> A story with a lesson.
-      </p>
-      <p class="name">
-        <strong style={{ '--wordmark': `url("${brand.wordmark}")` }}>
+      <div class="origins">
+        <p>
+          <em>
+            <span class="part">Pera</span>
+          </em>
+          Filipino for money
+        </p>
+        <span class="plus" aria-hidden="true">
+          +
+        </span>
+        <p>
+          <em>
+            Para<span class="part">ble</span>
+          </em>
+          A story with a lesson
+        </p>
+      </div>
+      <div class="name" style={{ '--wordmark': `url("${brand.wordmark}")` }}>
+        <strong>
           <img src={brand.wordmark} alt="Perable" width="476" height="108" />
-        </strong>{' '}
-        A parable told in numbers.
-      </p>
-      <p class="bridge">
-        A receipt tells you what you paid.
-        <span>Who was at the table changes what you spent.</span>
-      </p>
+        </strong>
+        <span class="pieces" aria-hidden="true">
+          {edges.slice(0, -1).map((left, index) => {
+            const width = edges[index + 1] - left;
+            return (
+              <span
+                style={{
+                  left: (left / 476) * 100 + '%',
+                  width: (width / 476) * 100 + '%',
+                  maskSize: (476 / width) * 100 + '% 100%',
+                  maskPosition: (left / (476 - width)) * 100 + '% 0',
+                }}
+              />
+            );
+          })}
+        </span>
+      </div>
+      <p class="bridge">The story of your money, written one entry at a time.</p>
     </div>
   </div>
 </section>
@@ -31,14 +56,17 @@ import { brand } from '../data/brand';
 <style>
   :global(.story:not(.moving)) .why .wrap {
     display: block;
-    text-align: center;
   }
   :global(.story:not(.moving)) .why .words {
     margin-inline: auto;
   }
+  .why .words {
+    width: 94%;
+    text-align: center;
+    container-type: inline-size;
+  }
   .why h2 {
     color: var(--text);
-    margin-bottom: 2.2rem;
     font-size: var(--body-size);
     font-weight: var(--medium);
     letter-spacing: -0.015em;
@@ -53,48 +81,73 @@ import { brand } from '../data/brand';
   .why img {
     filter: invert(1);
   }
-  @media (forced-colors: active) and (prefers-color-scheme: light) {
-    .why img {
-      filter: none;
-    }
+  .origins {
+    margin: clamp(2.25rem, 6svh, 4.25rem) auto 0;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: end;
+    font-size: min(10.5cqw, 3.75rem);
   }
-  .why p {
-    margin-top: clamp(1.75rem, 3.5svh, 3rem);
-  }
-  .why em,
-  .why strong {
-    display: block;
-    font-size: clamp(2.625rem, min(4.25vw, 7svh), 4.5rem);
-    line-height: 1.14;
-    color: var(--text);
-    letter-spacing: -0.03em;
-    margin-bottom: 0.18em;
-  }
-  .why .name {
-    margin-top: clamp(2rem, 5svh, 3.75rem);
-    color: var(--text);
-    font-weight: var(--medium);
-  }
-  .why strong {
-    width: 4.45em;
-    max-width: 100%;
-    margin-bottom: 0.32em;
-  }
-  .why .bridge {
-    max-width: 34ch;
+  .origins p {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.5rem;
+    font-size: var(--caption-size);
+    line-height: 1.35;
     text-wrap: balance;
   }
-  .bridge span {
-    display: block;
-    text-wrap: balance;
+  .origins em {
+    font-size: min(10.5cqw, 3.75rem);
+    line-height: 1.1;
   }
-  .why strong img {
+  .part {
+    color: var(--mint);
+  }
+  .plus {
+    font-weight: 300;
+    font-size: 0.68em;
+    line-height: 1.62;
+    color: var(--quiet);
+  }
+  .name {
+    position: relative;
+    color: var(--accent);
+    width: min(79cqw, 24rem);
+    margin: clamp(4rem, 12svh, 7.5rem) auto 0;
+  }
+  .name strong,
+  .name img {
+    display: block;
     width: 100%;
     height: auto;
   }
-  :global(.story:not(.moving)) .why p,
-  :global(.story:not(.moving)) .why strong {
-    margin-inline: auto;
+  .name::before {
+    content: '';
+    position: absolute;
+    inset: -90% -18%;
+    background: radial-gradient(ellipse, #39dfa523, transparent 70%);
+    opacity: var(--glow, 0);
+    pointer-events: none;
+  }
+  .pieces,
+  .pieces span {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .pieces span {
+    background: var(--accent);
+    mask-image: var(--wordmark);
+    mask-repeat: no-repeat;
+  }
+  .pieces {
+    visibility: hidden;
+  }
+  .bridge {
+    transform-origin: center top;
+    margin: clamp(1.5rem, 4svh, 2.5rem) auto 0;
+    max-width: 28ch;
+    text-wrap: balance;
   }
   @supports (mask-image: linear-gradient(black, black)) {
     .why strong {
@@ -105,33 +158,24 @@ import { brand } from '../data/brand';
       opacity: 0;
     }
     @media (forced-colors: active) {
-      .why strong {
+      .why strong,
+      .pieces span {
         forced-color-adjust: none;
         background: CanvasText;
       }
     }
   }
-
-  @media (max-width: 50rem) {
-    .why h2 {
-      margin: 0;
+  @media (forced-colors: active) and (prefers-color-scheme: light) {
+    .why img {
+      filter: none;
     }
-    .why p {
-      margin: clamp(1.5rem, 4svh, 2.5rem) auto 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .name[data-joining] strong {
+      opacity: 0;
     }
-    .why em,
-    .why strong {
-      font-size: clamp(2rem, 8.5vw, 2.75rem);
-      margin: 0 auto 0.125em;
-    }
-    .why .name {
-      margin-top: clamp(2.25rem, 6svh, 3.25rem);
-    }
-    .why strong {
-      margin-bottom: 0.375em;
-    }
-    .why .bridge {
-      max-width: 32ch;
+    .name[data-joining] .pieces {
+      visibility: visible;
     }
   }
 </style>
