@@ -114,6 +114,8 @@ for (const [timezoneId, word] of [
         await button.press('Enter');
         await expect(button).toHaveAccessibleName('peso, resume currency rotation');
         await page.emulateMedia({ reducedMotion: 'reduce' });
+        // Wait for WebKit to deliver the media change before activating the new action.
+        await expect(button).toHaveAccessibleName('peso, change currency');
       }
       await button.press('Enter');
       await expect(page.locator('#currency')).toHaveText('dollar');
