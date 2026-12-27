@@ -48,7 +48,7 @@ The browser tests map the production URL to `dist/` and reject unexpected networ
 
 ### Add or edit a story chapter
 
-- Keep the narrative's order and camera/light roles in [the typed scene registry](src/data/story-scenes.ts), and the desktop/mobile copy and capture props in [the home page](src/pages/index.astro). Use a `Chapter` to retain a matching native screenshot link and preview, even before enhancement. Update [CAPTURES.md](CAPTURES.md) with any changed sample capture.
+- Keep the narrative's order and camera/light roles in [the typed scene registry](src/data/story-scenes.ts), and the desktop/mobile copy and capture props in [the home page](src/pages/index.astro). Use a `Chapter` to retain a matching native screenshot link and preview, even before enhancement. Keep the same heading and summary across screen sizes; navigation labels and anchors are shared by the header disclosure and footer index in [the chapter links](src/data/chapter-links.ts). Update [CAPTURES.md](CAPTURES.md) with any changed sample capture.
 - The introductory hero and name reveal, Overview chart, Books crop and final privacy scene have distinct camera roles. Keep their positions and the two rotating handset screen planes intact unless intentionally updating the choreography.
 - The controller validates its authored DOM order and dependencies, then measures the actual viewport. If a scene is incomplete, the copy and handset do not fit, or enhancement fails, the native captures remain visible and usable. Do not hide essential text pending animation.
 - Run the browser story tests at compact, tablet and desktop sizes, the reduced-motion/no-script and injected-failure cases, and `npm run verify`. Keep the first-paint currency and offline request checks passing.

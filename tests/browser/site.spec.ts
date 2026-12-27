@@ -8,7 +8,7 @@ for (const width of [320, 350, 390, 768, 820, 1024, 1440, 1920, 3440]) {
     await expect(page.locator('h1')).toHaveAccessibleName('Every peso tells a story.');
     expect(await page.evaluate(() => document.body.scrollWidth)).toBe(width);
     const logo = await page.locator('header .logo').boundingBox();
-    const menu = await page.locator('nav').boundingBox();
+    const menu = await page.locator('header nav').boundingBox();
     expect(logo!.y + logo!.height / 2).toBeCloseTo(menu!.y + menu!.height / 2, 0);
     await expect(page.locator('#currency')).toHaveText('peso');
     await expect(page.getByRole('button', { name: 'peso, change currency' })).toBeVisible();
@@ -22,7 +22,7 @@ for (const width of [320, 350, 390, 768, 820, 1024, 1440, 1920, 3440]) {
       ['Platforms', 'platforms'],
     ]) {
       if (width <= 672) await page.getByRole('button', { name: 'Menu' }).click();
-      await page.getByRole('link', { name }).click();
+      await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click();
       await expect(page.locator('#' + id + ' h2')).toBeInViewport();
       if (width <= 672) await expect(page.locator('#site-links')).toBeHidden();
     }
@@ -50,14 +50,16 @@ for (const width of [320, 820]) {
     await page.getByRole('button', { name: 'dollar, change currency' }).press('Enter');
     await expect(page.locator('#currency')).toHaveText('peso');
     if (width <= 672) await page.getByRole('button', { name: 'Menu' }).click();
-    const lines = await page.locator('nav a').evaluateAll((links) =>
-      links.map((link) => {
-        const range = document.createRange();
-        // The decorative arrow has its own rectangle even on a one-line link.
-        range.selectNodeContents(link.firstChild!);
-        return range.getClientRects().length;
-      }),
-    );
+    const lines = await page
+      .locator('header #site-links > a, header summary')
+      .evaluateAll((links) =>
+        links.map((link) => {
+          const range = document.createRange();
+          // The decorative arrow has its own rectangle even on a one-line link.
+          range.selectNodeContents(link.firstChild!);
+          return range.getClientRects().length;
+        }),
+      );
     expect(lines).toEqual([1, 1, 1, 1]);
     expect(await page.evaluate(() => document.body.scrollWidth)).toBe(width);
   });

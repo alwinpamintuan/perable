@@ -13,7 +13,7 @@ const { id, alt, label, reverse } = Astro.props;
 const capture = storyCaptures[id];
 ---
 
-<section class:list={['scene', { reverse }]} id={id} data-scene={id}>
+<section class:list={['scene', { reverse }]} id={id} data-scene={id} tabindex="-1">
   {scenePolicy[id].role === 'chart' && <Trend />}
   <div class="wrap">
     <div class="words">

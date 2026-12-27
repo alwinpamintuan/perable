@@ -1,7 +1,8 @@
 ---
+import ChapterLinks from './ChapterLinks.astro';
 const links = [
   { href: '#why', label: 'Why Perable?' },
-  { href: '#features', label: 'Features' },
+  { chapters: true, label: 'Features' },
   { href: '#privacy', label: 'Privacy' },
   { href: '#platforms', label: 'Platforms' },
 ];
@@ -31,50 +32,99 @@ const links = [
     </svg>
   </button>
   <div id="site-links" class="glass">
-    {links.map(({ href, label }) => (
-      <a href={href}>
-        {label}
-        <svg
-          aria-hidden="true"
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M3 3l10 10M4 13h9V4" />
-        </svg>
-      </a>
-    ))}
+    {links.map((link) =>
+      'chapters' in link ? (
+        <details class="feature-menu">
+          <summary>
+            Features
+            <svg
+              aria-hidden="true"
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m4 6 4 4 4-4" />
+            </svg>
+          </summary>
+          <div class="feature-panel glass">
+            <ChapterLinks />
+          </div>
+        </details>
+      ) : (
+        <a href={link.href}>
+          {link.label}
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 3l10 10M4 13h9V4" />
+          </svg>
+        </a>
+      ),
+    )}
   </div>
 </nav>
 
 <script>
-  const nav = document.querySelector<HTMLElement>('header nav')!;
-  const toggle = nav.querySelector('button')!;
-  const expanded = () => toggle.getAttribute('aria-expanded') === 'true';
-  const close = () => toggle.setAttribute('aria-expanded', 'false');
+  const nav = document.querySelector<HTMLElement>('header nav');
+  const toggle = nav?.querySelector('button');
+  const details = nav?.querySelector<HTMLDetailsElement>('details');
+  const summary = details?.querySelector('summary');
 
-  toggle.hidden = false;
-  toggle.addEventListener('click', () => toggle.setAttribute('aria-expanded', String(!expanded())));
-  nav.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && expanded()) {
+  if (nav && toggle && details && summary) {
+    const compact = matchMedia('(max-width: 42rem)');
+    const expanded = () => toggle.getAttribute('aria-expanded') === 'true';
+    const close = () => {
+      toggle.setAttribute('aria-expanded', 'false');
+      details.open = false;
+    };
+
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => {
+      if (expanded()) close();
+      else toggle.setAttribute('aria-expanded', 'true');
+    });
+    nav.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      if (details.open) {
+        details.open = false;
+        summary.focus();
+      } else if (expanded()) {
+        close();
+        toggle.focus();
+      }
+    });
+    nav.addEventListener('click', (event) => {
+      if (event.target instanceof Element && event.target.closest('a')) close();
+    });
+    const closeOutside = (event: Event) => {
+      const path = event.composedPath();
+      if (!path.includes(nav)) close();
+      else if (details.open && !path.includes(details)) details.open = false;
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('focusin', closeOutside);
+    compact.addEventListener('change', () => {
+      const focused = document.activeElement;
+      const wasInMenu = nav.contains(focused);
       close();
-      toggle.focus();
-    }
-  });
-  nav.addEventListener('click', (event) => {
-    if (event.target instanceof Element && event.target.closest('a')) close();
-  });
-  const closeOutside = (event: Event) => {
-    if (expanded() && !event.composedPath().includes(nav)) close();
-  };
-  document.addEventListener('pointerdown', closeOutside);
-  document.addEventListener('focusin', closeOutside);
-  matchMedia('(max-width: 42rem)').addEventListener('change', close);
+      if (!wasInMenu) return;
+      if (compact.matches) toggle.focus();
+      else if (focused === toggle || details.contains(focused)) summary.focus();
+    });
+  }
 </script>
 
 <style>
@@ -86,7 +136,7 @@ const links = [
     border-radius: 50%;
     transition: transform 160ms var(--ease);
   }
-  a svg {
+  #site-links > a svg {
     display: none;
   }
   button path {
@@ -100,6 +150,7 @@ const links = [
     transform: rotate(-45deg) translateY(-3px);
   }
   #site-links {
+    position: relative;
     display: flex;
     padding: 4px 7px;
     border-radius: 50px;
@@ -111,14 +162,16 @@ const links = [
       box-shadow: inset 0 1px 1px #ffffff1f;
     }
   }
-  a,
+  #site-links > a,
+  summary,
   button {
     min-height: 44px;
     font-size: var(--caption-size);
     font-weight: var(--medium);
     letter-spacing: -0.01em;
   }
-  a {
+  #site-links > a,
+  summary {
     display: grid;
     place-items: center;
     padding-inline: clamp(0.9rem, 1.5vw, 1.5rem);
@@ -128,14 +181,51 @@ const links = [
       background-color 180ms var(--ease),
       transform 180ms var(--ease);
   }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35em;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary svg {
+    width: 0.8em;
+    height: 0.8em;
+    flex: none;
+  }
+  details[open] > summary svg {
+    rotate: 180deg;
+  }
+  .feature-panel {
+    position: absolute;
+    z-index: 1;
+    inset: calc(100% + 0.625rem) 0 auto auto;
+    width: min(29rem, 100%);
+    padding: 0.75rem;
+    border-radius: 20px;
+    max-height: min(70svh, 30rem);
+    overflow: auto;
+    scroll-padding-block: 0.5rem;
+  }
+  @media (min-width: 42.01rem) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+    .feature-panel.glass {
+      background: linear-gradient(155deg, #ffffff09, transparent 65%), #151517f5;
+    }
+  }
   @media (max-width: 65rem) {
-    a {
+    #site-links > a,
+    summary {
       padding-inline: 1.6vw;
       font-size: min(3.15vw, 0.9rem);
     }
   }
   @media (hover: hover) and (pointer: fine) {
-    a:hover,
+    #site-links > a:hover,
+    summary:hover,
     button:hover {
       background-color: #ffffff13;
     }
@@ -144,7 +234,7 @@ const links = [
     button:not([hidden]) {
       display: flex;
     }
-    /* Keep all four links in normal flow until the disclosure works. */
+    /* Keep every destination in normal flow until the mobile disclosure works. */
     nav:has(button[hidden]) {
       width: 100%;
     }
@@ -167,6 +257,7 @@ const links = [
       grid-template-columns: 1fr;
       max-height: calc(100svh - 6rem);
       overflow-y: auto;
+      scroll-padding-block: 0.5rem;
       transform-origin: top right;
       transition:
         opacity 150ms ease-out,
@@ -176,25 +267,46 @@ const links = [
         transform: translateY(-4px) scale(0.98);
       }
     }
-    a {
+    #site-links > a,
+    summary {
       font-size: 1rem;
       min-height: max(48px, 2.5em);
       padding-inline: 14px;
       border-radius: 16px;
       white-space: normal;
     }
-    button[aria-expanded='true'] + #site-links a {
+    button[aria-expanded='true'] + #site-links > a {
       justify-items: start;
       grid-template-columns: 1fr auto;
     }
-    button[aria-expanded='true'] + #site-links a svg {
+    button[aria-expanded='true'] + #site-links > a svg {
       display: block;
       color: var(--quiet);
     }
-    a:focus-visible {
+    details[open] {
+      grid-column: 1 / -1;
+    }
+    .feature-panel {
+      position: static;
+      width: auto;
+      max-height: none;
+      overflow: visible;
+      margin: 0.25rem 0 0.5rem;
+      padding: 0.3rem 0.6rem;
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      backdrop-filter: none;
+    }
+    button[aria-expanded='true'] + #site-links summary {
+      justify-content: space-between;
+    }
+    #site-links > a:focus-visible,
+    summary:focus-visible {
       outline-offset: -3px;
     }
-    a:active {
+    #site-links > a:active,
+    summary:active {
       background-color: #ffffff13;
     }
   }
