@@ -83,6 +83,13 @@ test('menu supports keyboard navigation, nested Escape, focus exit, and rotation
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(menu).toBeFocused();
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  // CSS can hide the formerly focused control ahead of the media event.
+  // Repeat the transition and ensure a deliberate outside focus is respected.
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(features).toBeFocused();
+  await page.locator('.headline button').focus();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.headline button')).toBeFocused();
 });
 
 for (const width of [390, 1440]) {

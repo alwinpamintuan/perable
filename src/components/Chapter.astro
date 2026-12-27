@@ -27,6 +27,8 @@ const capture = storyCaptures[id];
       <a
         href={capture.original.src}
         data-render-src={capture.display.src}
+        data-capture-width={capture.original.width}
+        data-capture-height={capture.original.height}
         data-capture={label.charAt(0).toUpperCase() + label.slice(1)}
         data-alt={alt}
       >

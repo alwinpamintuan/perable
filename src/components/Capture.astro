@@ -14,6 +14,24 @@ const { capture, alt } = Astro.props;
   </div>
 </a>
 
+<script>
+  // Native screenshots stay linked even when their lazy display preview fails.
+  for (const preview of document.querySelectorAll<HTMLElement>('[data-preview]')) {
+    const image = preview.querySelector('img');
+    const glass = preview.querySelector<HTMLElement>('[data-preview-glass]');
+    if (!image || !glass) continue;
+    const failed = () => {
+      glass.dataset.previewState = 'unavailable';
+    };
+    image.addEventListener('error', failed);
+    image.addEventListener('load', () => {
+      delete glass.dataset.previewState;
+    });
+    if (!image.complete) glass.dataset.previewState = 'loading';
+    else if (!image.naturalWidth) failed();
+  }
+</script>
+
 <style>
   .still {
     justify-self: center;
@@ -79,6 +97,10 @@ const { capture, alt } = Astro.props;
     }
     :global(#books) .model :global(img) {
       object-position: center bottom;
+    }
+    :global(#books) .model :global(.preview-fallback) {
+      align-content: end;
+      padding: 0 1rem 17%;
     }
   }
 </style>
