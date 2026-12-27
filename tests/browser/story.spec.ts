@@ -113,7 +113,7 @@ test.describe('mobile handset close-ups', () => {
     });
   }
 
-  test('chapter text enters once above the phone and settles without more scrolling', async ({
+  test('chapter text stays readable, enters once, and settles without more scrolling', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -134,17 +134,19 @@ test.describe('mobile handset close-ups', () => {
 
     await move(0);
     await expect(split.locator('h2')).toHaveCSS('opacity', '1');
-    await expect(heading).toHaveCSS('opacity', '0');
+    await expect(heading).toHaveCSS('opacity', '1');
+    await expect(summary).toHaveCSS('opacity', '1');
     await move(0.56);
     const timings = await page.locator('#balances .words').evaluate((el) =>
       el
         .getAnimations({ subtree: true })
-        .filter((a) => a instanceof CSSTransition && a.transitionProperty === 'opacity')
+        .filter((a) => a instanceof CSSTransition && a.transitionProperty === 'transform')
         .map((a) => a.effect!.getTiming().delay),
     );
     expect(timings).toEqual([0, 120]);
     await expect(summary).toHaveCSS('opacity', '1');
     await expect(heading).toHaveCSS('transform', 'none');
+    await expect(summary).toHaveCSS('transform', 'none');
     await move(0);
     await move(0.56);
     await expect(heading).toHaveCSS('opacity', '1');
@@ -173,7 +175,7 @@ test.describe('mobile handset close-ups', () => {
       }, fraction);
     await move(0);
     await expect(page.locator('#books h2')).toHaveCSS('opacity', '1');
-    await expect(privacy).toHaveCSS('opacity', '0');
+    await expect(privacy).toHaveCSS('opacity', '1');
     await move(0.65);
     await expect(unmasked).toHaveCSS('opacity', '1');
     await expect(unmasked).toHaveCSS('background-image', /ledger.*png/);
