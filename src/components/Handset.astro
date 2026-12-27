@@ -26,12 +26,13 @@ const { image, alt = '', animated = false } = Astro.props;
     <div class="glass-face">
       <img
         src={image.src}
+        data-screen-plane={animated ? true : undefined}
         width={image.width}
         height={image.height}
         alt={alt}
         loading={animated ? 'eager' : 'lazy'}
       />
-      {animated && <img width="440" height="977" alt="" />}
+      {animated && <img width="440" height="977" alt="" data-screen-plane />}
       {animated && <div class="open-ledger"></div>}
       <div class="reflection"></div>
     </div>

@@ -1,4 +1,4 @@
-<dialog aria-label="Android screenshot">
+<dialog aria-label="Android screenshot" data-lightbox>
   <figure>
     <img alt="" />
     <button type="button" class="glass" aria-label="Close screenshot">
@@ -16,28 +16,44 @@
   </figure>
 </dialog>
 <script>
-  const dialog = document.querySelector('dialog')!;
-  const full = dialog.querySelector('img')!;
-  for (const preview of document.querySelectorAll<HTMLElement>('[data-preview]')) {
-    preview.addEventListener('click', (event) => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      preview.closest('section')!.querySelector<HTMLElement>('[data-capture]')!.click();
-    });
-  }
-  if (typeof dialog.showModal === 'function') {
-    for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-capture]')) {
-      link.addEventListener('click', (event) => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        full.src = link.href;
-        full.alt = link.dataset.alt!;
-        dialog.setAttribute('aria-label', link.dataset.capture + ' on Android');
-        link.focus({ preventScroll: true });
+  const dialog = document.querySelector<HTMLDialogElement>('dialog[data-lightbox]');
+  const full = dialog?.querySelector('img');
+  const close = dialog?.querySelector('button');
+
+  // Keep native screenshot links if this enhancement cannot open a modal.
+  if (dialog && full && close && typeof dialog.showModal === 'function') {
+    function open(link: HTMLAnchorElement): boolean {
+      if (!dialog || !full || !link.getAttribute('href')) return false;
+      full.src = link.href;
+      full.alt = link.dataset.alt ?? '';
+      dialog.setAttribute('aria-label', (link.dataset.capture ?? 'Screenshot') + ' on Android');
+      link.focus({ preventScroll: true });
+      try {
         dialog.showModal();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    function modified(event: MouseEvent) {
+      return event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+    }
+
+    for (const preview of document.querySelectorAll<HTMLAnchorElement>('a[data-preview]')) {
+      preview.addEventListener('click', (event) => {
+        if (modified(event)) return;
+        const link = preview
+          .closest('section')
+          ?.querySelector<HTMLAnchorElement>('a[data-capture]');
+        if (link && open(link)) event.preventDefault();
       });
     }
-    dialog.querySelector('button')!.addEventListener('click', () => dialog.close());
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-capture]')) {
+      link.addEventListener('click', (event) => {
+        if (!modified(event) && open(link)) event.preventDefault();
+      });
+    }
+    close.addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog) dialog.close();
     });

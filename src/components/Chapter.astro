@@ -1,8 +1,9 @@
 ---
 import Capture from './Capture.astro';
 import Trend from './Trend.astro';
+import { scenePolicy, type ChapterId } from '../data/story-scenes';
 interface Props {
-  id: string;
+  id: ChapterId;
   image: ImageMetadata;
   alt: string;
   label: string;
@@ -12,7 +13,7 @@ const { id, image, alt, label, reverse } = Astro.props;
 ---
 
 <section class:list={['scene', { reverse }]} id={id} data-scene={id}>
-  {id === 'overview' && <Trend />}
+  {scenePolicy[id].role === 'chart' && <Trend />}
   <div class="wrap">
     <div class="words">
       <slot name="lead" />
