@@ -37,7 +37,7 @@ npm run verify
 | `npm test`          | Test the most recent build in Chromium. Rebuild after editing. |
 | `npm run preview`   | Serve the production build locally.                            |
 
-The browser tests map the production URL to `dist/` and reject unexpected network requests. They cover keyboard and dialog behavior, responsive layouts, accessibility, reduced motion, currency selection, and asset URLs. Set `SITE_BROWSER` to an existing compatible Chromium executable if needed.
+The browser tests map the production URL to `dist/` and reject unexpected network requests. The full suite runs in Chromium. The separate Firefox and WebKit smoke suite checks first-paint currency, native navigation, screenshot dialogs, scroll/masking and static fallback at mobile CSS viewports. Run `npx playwright install firefox webkit` and `npm run test:smoke` after the build; GitHub CI requires both engines before publishing. These are desktop-engine simulations, not physical iOS browser or toolbar tests. They cover keyboard and dialog behavior, responsive layouts, accessibility, reduced motion, currency selection, and asset URLs. Set `SITE_BROWSER` to an existing compatible Chromium executable if needed.
 
 ## Where to make changes
 

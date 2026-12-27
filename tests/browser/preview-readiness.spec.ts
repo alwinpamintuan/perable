@@ -72,6 +72,39 @@ async function expectBlocked(page: Page, state: 'loading' | 'unavailable') {
 
 test.describe('moving preview readiness', () => {
   test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' });
+  test('a browser that resolves decode while the old request is current still recovers on load', async ({
+    page,
+  }) => {
+    // Reproduce the browser behavior without changing the actual asset request:
+    // an early decode resolves even though currentSrc still belongs to a prior
+    // image or is temporarily empty. The loader must wait for the new load.
+    await page.addInitScript(() => {
+      const decode = HTMLImageElement.prototype.decode;
+      HTMLImageElement.prototype.decode = function () {
+        if (this.matches('.rig img[data-screen-plane]') && this.src !== this.currentSrc) {
+          return Promise.resolve();
+        }
+        return decode.call(this);
+      };
+    });
+    const ledger = await hold(page, /ledger[^/]*\.webp$/);
+    try {
+      await page.goto('./', { waitUntil: 'domcontentloaded' });
+      await page.evaluate(() => document.fonts.ready);
+      await jump(page, 'features');
+      await ready(page, /split.*webp$/);
+      await jump(page, 'ledger');
+      await expect.poll(ledger.requests).toBeGreaterThan(0);
+      await expectBlocked(page, 'loading');
+      const scroll = await page.evaluate(() => scrollY);
+      ledger.release();
+      await ready(page, /ledger.*webp$/);
+      expect(await page.evaluate(() => scrollY)).toBe(scroll);
+    } finally {
+      ledger.release();
+    }
+  });
+
   test('delayed concealed preview uses matte and recovers at the same scroll position', async ({
     page,
   }) => {

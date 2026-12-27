@@ -19,7 +19,8 @@
     "verify": "npm run format:check && npm run check && npm run captures:check && npm run test:unit && npm run build && npm test",
     "captures:refresh": "node scripts/update-capture-previews.mjs",
     "captures:check": "node scripts/update-capture-previews.mjs --check",
-    "captures:reproduce": "node scripts/update-capture-previews.mjs --reproduce"
+    "captures:reproduce": "node scripts/update-capture-previews.mjs --reproduce",
+    "test:smoke": "playwright test --config=playwright.smoke.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "6.0.0",
