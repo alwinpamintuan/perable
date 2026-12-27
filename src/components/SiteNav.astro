@@ -85,6 +85,10 @@ const links = [
 
   if (nav && toggle && details && summary) {
     const compact = matchMedia('(max-width: 42rem)');
+    let lastNavFocus: Element | null = null;
+    nav.addEventListener('focusin', (event) => {
+      if (event.target instanceof Element) lastNavFocus = event.target;
+    });
     const expanded = () => toggle.getAttribute('aria-expanded') === 'true';
     const close = () => {
       toggle.setAttribute('aria-expanded', 'false');
@@ -111,16 +115,29 @@ const links = [
     });
     const closeOutside = (event: Event) => {
       const path = event.composedPath();
-      if (!path.includes(nav)) close();
-      else if (details.open && !path.includes(details)) details.open = false;
+      if (!path.includes(nav)) {
+        // CSS may hide the focused control before the media change event.
+        // Retain that focus only when it wasn't an intentional outside action.
+        if (
+          event.type === 'pointerdown' ||
+          (event.target !== document.body && event.target !== document.documentElement)
+        ) {
+          lastNavFocus = null;
+        }
+        close();
+      } else if (details.open && !path.includes(details)) details.open = false;
     };
     document.addEventListener('pointerdown', closeOutside);
     document.addEventListener('focusin', closeOutside);
     compact.addEventListener('change', () => {
-      const focused = document.activeElement;
-      const wasInMenu = nav.contains(focused);
+      const current = document.activeElement;
+      const focused = nav.contains(current)
+        ? current
+        : !current || current === document.body || current === document.documentElement
+          ? lastNavFocus
+          : null;
       close();
-      if (!wasInMenu) return;
+      if (!focused || !nav.contains(focused)) return;
       if (compact.matches) toggle.focus();
       else if (focused === toggle || details.contains(focused)) summary.focus();
     });

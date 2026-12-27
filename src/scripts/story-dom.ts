@@ -96,6 +96,7 @@ export function readStoryDOM(story: HTMLElement) {
     stage,
     rig,
     phone,
+    glass: select('.rig [data-preview-glass]'),
     reflection: select('.rig .reflection'),
     veil: select('.veil'),
     light: select('.atmosphere'),
@@ -141,6 +142,7 @@ export function validateStoryDOM(dom: StoryDOM): boolean {
       dom.stage,
       dom.rig,
       dom.phone,
+      dom.glass,
       dom.reflection,
       dom.veil,
       dom.light,
@@ -196,7 +198,9 @@ export function captureStaticState(dom: StoryDOM) {
 
   return () => {
     dom.story.classList.remove('moving');
-    dom.rig.classList.remove('closeup', 'turning', 'inspect');
+    dom.rig.classList.remove('closeup', 'turning', 'inspect', 'preview-instant');
+    delete dom.glass.dataset.previewState;
+    dom.openLedger.removeAttribute('data-decoded');
     dom.light.classList.remove('closeup');
     placeChart(dom, false);
     for (const [attribute, snapshot] of [

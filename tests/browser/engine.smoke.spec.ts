@@ -32,8 +32,16 @@ async function activeDisplay(page: Page) {
   return page.locator('.rig img[data-screen-plane]').evaluateAll((nodes) => {
     const [base, overlay] = nodes as HTMLImageElement[];
     if (!base || !overlay) return '';
-    const image = Number(getComputedStyle(overlay).opacity) > 0.5 ? overlay : base;
-    return image.complete && image.naturalWidth > 0 ? image.src : '';
+    const image =
+      getComputedStyle(overlay).visibility !== 'hidden' &&
+      Number(getComputedStyle(overlay).opacity) > 0.5
+        ? overlay
+        : base;
+    return getComputedStyle(image).visibility !== 'hidden' &&
+      image.complete &&
+      image.naturalWidth > 0
+      ? image.currentSrc
+      : '';
   });
 }
 
@@ -111,6 +119,11 @@ test('mobile keyboard navigation and native dialog restore focus', async ({ page
   await expect(dialog).toBeVisible();
   const image = dialog.locator('img');
   await expect(image).toHaveAttribute('src', original);
+  await expect(dialog.locator('.screenshot-frame')).toHaveAttribute(
+    'data-screenshot-state',
+    'ready',
+  );
+  await expect(image).toBeVisible();
   await expect
     .poll(() => image.evaluate((el) => (el as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
@@ -142,6 +155,26 @@ test.describe('motion and static safety', () => {
     await expect.poll(() => activeDisplay(page)).toBe(ledger.display);
     await moveTo(page, 'books');
     await expect.poll(() => activeDisplay(page)).toBe(books.display);
+    // Test the normal fully decoded concealment beat. The held/failed path
+    // deliberately suppresses that beat and has separate regression coverage.
+    const planes = page.locator('.rig img[data-screen-plane]');
+    await planes.evaluateAll((images) =>
+      Promise.all(images.map((image) => (image as HTMLImageElement).decode())),
+    );
+    await expect(mask).toHaveAttribute('data-decoded', '');
+    await expect
+      .poll(() =>
+        planes.evaluateAll((images) =>
+          (images as HTMLImageElement[]).every(
+            (image) =>
+              getComputedStyle(image).visibility !== 'hidden' &&
+              image.currentSrc === image.src &&
+              image.complete &&
+              image.naturalWidth > 0,
+          ),
+        ),
+      )
+      .toBe(true);
     await page.evaluate(() => {
       const a = document.querySelector('#books .wrap')!.getBoundingClientRect().top;
       const b = document.querySelector('#privacy .wrap')!.getBoundingClientRect().top;
@@ -173,6 +206,11 @@ test.describe('motion and static safety', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('img')).toHaveAttribute('src', privacy.original);
+    await expect(dialog.locator('.screenshot-frame')).toHaveAttribute(
+      'data-screenshot-state',
+      'ready',
+    );
+    await expect(dialog.locator('img')).toBeVisible();
     await page.getByRole('button', { name: 'Close screenshot' }).click();
     await expect(dialog).toBeHidden();
     await expect(page.locator('#privacy [data-capture]')).toBeFocused();
