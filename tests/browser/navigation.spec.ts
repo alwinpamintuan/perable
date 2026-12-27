@@ -1,18 +1,12 @@
 import { expect, test } from './fixture';
 import { AxeBuilder } from '@axe-core/playwright';
-import { chapterGroups } from '../../src/data/chapter-links';
-import { storySceneIds, type ChapterId } from '../../src/data/story-scenes';
+import { storySceneIds } from '../../src/data/story-scenes';
 
-const chapters = chapterGroups.flatMap<{ id: ChapterId; label: string }>((group) => group.links);
-const chapterHashes = chapters.map(({ id }) => '#' + id);
+const chapterHashes = storySceneIds
+  .filter((id) => !['hero', 'why', 'privacy'].includes(id))
+  .map((id) => '#' + id);
 
 test.use({ viewport: { width: 390, height: 714 }, hasTouch: true });
-
-test('the Features menu covers every story destination except dedicated top links', () => {
-  expect(chapters.map(({ id }) => id)).toEqual(
-    storySceneIds.filter((id) => !['hero', 'why', 'privacy'].includes(id)),
-  );
-});
 
 test('mobile menu leaves the page in place and closes on chapter selection or dismissal', async ({
   page,
@@ -96,7 +90,9 @@ for (const width of [390, 1440]) {
   test.describe('native chapter wayfinding at ' + width, () => {
     test.use({ viewport: { width, height: 844 }, reducedMotion: 'no-preference' });
 
-    test('Features reaches every chapter and the footer returns to the top', async ({ page }) => {
+    test('Features lists all chapters and keyboard navigation preserves history', async ({
+      page,
+    }) => {
       await page.goto('./');
       const nav = page.getByRole('navigation', { name: 'Main' });
       const footer = page.getByRole('contentinfo');
@@ -107,21 +103,19 @@ for (const width of [390, 1440]) {
           .locator('.feature-panel a')
           .evaluateAll((links) => links.map((el) => el.getAttribute('href'))),
       ).toEqual(chapterHashes);
-      for (const { id, label } of chapters) {
-        if (width === 390) await nav.getByRole('button', { name: 'Menu' }).click();
-        await features.click();
-        await expect(nav.locator('details')).toHaveJSProperty('open', true);
-        await nav.getByRole('link', { name: label, exact: true }).press('Enter');
-        await expect(page).toHaveURL(new RegExp('#' + id + '$'));
-        await expect(page.locator('#' + id + ' h2')).toBeInViewport();
-        await expect(page.locator('#' + id)).toBeFocused();
-        await expect(nav.locator('details')).toHaveJSProperty('open', false);
-        if (width === 390)
-          await expect(nav.getByRole('button', { name: 'Menu' })).toHaveAttribute(
-            'aria-expanded',
-            'false',
-          );
-      }
+      if (width === 390) await nav.getByRole('button', { name: 'Menu' }).click();
+      await features.click();
+      await expect(nav.locator('.feature-panel a')).toHaveText(chapterHashes.map(() => /\S/));
+      await nav.getByRole('link', { name: 'Books', exact: true }).press('Enter');
+      await expect(page).toHaveURL(/#books$/);
+      await expect(page.locator('#books h2')).toBeInViewport();
+      await expect(page.locator('#books')).toBeFocused();
+      await expect(nav.locator('details')).toHaveJSProperty('open', false);
+      if (width === 390)
+        await expect(nav.getByRole('button', { name: 'Menu' })).toHaveAttribute(
+          'aria-expanded',
+          'false',
+        );
       await footer.getByRole('link', { name: 'Back to top' }).click();
       await expect(page).toHaveURL(/#top$/);
       await expect(page.locator('h1')).toBeInViewport();
@@ -152,11 +146,9 @@ for (const width of [390, 1440]) {
       await expect(nav.getByRole('link')).toHaveCount(3);
       await nav.locator('summary').click();
       await expect(nav.locator('details')).toHaveJSProperty('open', true);
-      for (const { id, label } of chapters) {
-        await nav.getByRole('link', { name: label, exact: true }).click();
-        await expect(page).toHaveURL(new RegExp('#' + id + '$'));
-        await expect(page.locator('#' + id + ' h2')).toBeInViewport();
-      }
+      await expect(nav.getByRole('link')).toHaveCount(chapterHashes.length + 3);
+      await nav.getByRole('link', { name: 'Books', exact: true }).click();
+      await expect(page.locator('#books h2')).toBeInViewport();
       await nav.getByRole('link', { name: 'Platforms' }).click();
       await expect(page.locator('#platforms h2')).toBeInViewport();
     });

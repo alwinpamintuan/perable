@@ -3,6 +3,10 @@
   position: relative;
   padding: clamp(3.25rem, 8svh, 7rem) 0;
 }
+.story #why,
+.story #privacy {
+  margin-top: clamp(1.75rem, 7svh, 5rem);
+}
 .scene .wrap {
   display: grid;
   grid-template-columns: 1fr 1fr;

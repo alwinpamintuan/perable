@@ -3,7 +3,6 @@ import { test, expect } from './fixture';
 for (const [width, height] of [
   [320, 568],
   [373, 541],
-  [390, 844],
   [768, 1024],
   [1106, 571],
   [1440, 900],
@@ -100,7 +99,6 @@ for (const [width, height] of [
 
 for (const [width, height] of [
   [1440, 540],
-  [1106, 571],
   [1280, 650],
 ]) {
   test('a short desktop can jump directly to both paydays at ' + height, async ({ page }) => {

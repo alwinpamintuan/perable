@@ -68,8 +68,8 @@ import Lightbox from '../components/Lightbox.astro';
       label="Overview"
       alt="In the fictional Manila book, net worth rises with ₱38,500 in 13th month pay on December 6 and ₱19,500 in midmonth pay on December 15."
     >
-      <Fragment slot="title">What changed this month?</Fragment>
-      Two paydays lifted your net worth. See what you spent and which bills are next.
+      <Fragment slot="title">Now, step back a little.</Fragment>
+      Two paydays lifted your net worth this month. See what you spent and which bills are next.
     </Chapter>
     <Chapter
       id="ledger"
@@ -78,14 +78,13 @@ import Lightbox from '../components/Lightbox.astro';
       alt="December Ledger. Today’s ₱679 includes a ₱279 Grab ride, ₱315 for chicken inasal and ₱85 for the train home."
     >
       <Fragment slot="title">
-        Where did today’s{' '}
+        Every total has a{' '}
         <span class="spent">
-          <PageTurn>₱679</PageTurn>
-        </span>{' '}
-        go?
+          <PageTurn>story.</PageTurn>
+        </span>
       </Fragment>
-      ₱279 for Grab, ₱315 for chicken inasal and ₱85 for the train home. Search by account or
-      category to correct an entry.
+      Today’s ₱679 includes ₱279 for Grab, ₱315 for chicken inasal and ₱85 for the train home.
+      Search by account or category to correct an entry.
     </Chapter>
     <Chapter
       id="accounts"
@@ -93,12 +92,13 @@ import Lightbox from '../components/Lightbox.astro';
       alt="Accounts grouped by type with assets, liabilities and net worth."
     >
       <Fragment slot="title">
-        Two rides.{' '}
+        One day.{' '}
         <span class="owed">
-          Two <PageTurn>accounts.</PageTurn>
+          Different <PageTurn>pockets.</PageTurn>
         </span>
       </Fragment>
-      Grab from Pocket Pay, train from cash. See cash, savings and cards together, minus debts.
+      You used Pocket Pay for Grab and cash for the train home. See your balances and debts
+      together.
     </Chapter>
     <Chapter
       id="bills"
@@ -109,10 +109,10 @@ import Lightbox from '../components/Lightbox.astro';
         Dec <strong>31</strong>
       </div>
       <Fragment slot="title">
-        What’s left after <PageTurn>bills?</PageTurn>
+        Some expenses are still <PageTurn>ahead.</PageTurn>
       </Fragment>
-      Your phone bill is <strong class="bill">₱550</strong>. See estimated cash after the bills
-      you’ve recorded.
+      Your <strong class="bill">₱550</strong> phone bill is due December&nbsp;31. Perable estimates
+      how much cash you’ll have left after bills.
     </Chapter>
     <Chapter
       id="books"
@@ -121,9 +121,10 @@ import Lightbox from '../components/Lightbox.astro';
       alt="The Books switcher with a household book, a protected book and Studio."
     >
       <Fragment slot="title">
-        One book for home. One for <PageTurn>work.</PageTurn>
+        Some stories deserve their own <PageTurn>book.</PageTurn>
       </Fragment>
-      Household and Studio keep their accounts, categories and reports separate.
+      Keep home and work separate. Household and Studio each have their own accounts, categories and
+      reports.
     </Chapter>
     <Chapter
       id="privacy"
@@ -175,9 +176,11 @@ import Lightbox from '../components/Lightbox.astro';
     </div>
   </section>
   <section class="wrap availability" id="platforms" tabindex="-1">
-    <h2>Starting with Android.</h2>
+    <h2>
+      Your first chapter starts on <em>Android.</em>
+    </h2>
     <p class="summary">
-      Android is in private beta. There’s no public download yet. iOS and Web are planned.
+      Perable is currently in private beta. <span>iOS and Web are planned.</span>
     </p>
   </section>
   <Lightbox />
@@ -340,6 +343,7 @@ import Lightbox from '../components/Lightbox.astro';
   .closing {
     position: relative;
     overflow: clip;
+    margin-top: clamp(2rem, 9svh, 6rem);
   }
   .finale {
     position: relative;
@@ -460,9 +464,16 @@ import Lightbox from '../components/Lightbox.astro';
     border-top: 1px solid #ffffff24;
     padding-block: calc(var(--space) * 0.7);
   }
+  .availability h2 {
+    font-size: clamp(1.625rem, 3vw, 2.75rem);
+  }
   .availability h2 + p {
-    margin: 1.2rem auto 0;
-    max-width: 45ch;
+    margin: 1rem auto 0;
+    max-width: 34ch;
+    text-wrap: balance;
+  }
+  .availability .summary span {
+    display: block;
   }
   @media (max-width: 50rem) {
     .story {

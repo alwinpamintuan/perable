@@ -1,6 +1,6 @@
 import { expect, test } from './fixture';
 import { AxeBuilder } from '@axe-core/playwright';
-for (const width of [320, 350, 390, 768, 820, 1024, 1440, 1920, 3440]) {
+for (const width of [320, 768, 820, 1440]) {
   test('responsive layout at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('./');

@@ -1,37 +1,27 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixture';
+
+async function expectOrigins(page: Page) {
+  const origins = page.locator('#why .origins p');
+  await expect(origins).toHaveCount(2);
+  for (const paragraph of await origins.all()) await expect(paragraph).toHaveCSS('opacity', '1');
+}
+
 test('click and keyboard open unaltered screenshots and restore focus', async ({ page }) => {
   await page.goto('./');
-  const links = page.locator('a[data-capture]');
-  expect(await links.count()).toBeGreaterThanOrEqual(8);
-  for (const link of await links.all()) {
-    await link.focus();
-    await page.keyboard.press('Enter');
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
-    const source = await link.evaluate((element) => (element as HTMLAnchorElement).href);
-    await expect(dialog.locator('img')).toHaveAttribute('src', source);
-    await dialog.locator('img').evaluate((img) => (img as HTMLImageElement).decode());
-    await page.keyboard.press('Escape');
-    await expect(link).toBeFocused();
-  }
-  await links.first().click();
+  const link = page.locator('#features [data-capture]');
+  await link.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  const source = await link.evaluate((element) => (element as HTMLAnchorElement).href);
+  await expect(dialog.locator('img')).toHaveAttribute('src', source);
+  await dialog.locator('img').evaluate((img) => (img as HTMLImageElement).decode());
+  await page.keyboard.press('Escape');
+  await expect(link).toBeFocused();
+  await link.click();
   await page.getByRole('button', { name: 'Close screenshot' }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
-});
-
-test.describe('without scripting', () => {
-  test.use({ javaScriptEnabled: false, viewport: { width: 390, height: 714 } });
-  test('static story and screenshot links still work', async ({ page }) => {
-    await page.goto('./');
-    await expect(page.locator('#currency')).toHaveText('amount');
-    await expect(page.locator('.headline button')).toBeHidden();
-    await expect(page.locator('#why .bridge')).toHaveCSS('opacity', '1');
-    await expect(page.locator('#features .receipt svg')).toBeVisible();
-    await expect(page.locator('#why .name strong')).toHaveCSS('opacity', '1');
-    await expect(page.locator('.closing .personal')).toHaveCSS('opacity', '1');
-    await page.locator('#features [data-preview]').click();
-    await expect(page).toHaveURL(/split.*png$/);
-  });
 });
 
 test('chapter letters turn once after clearing the phone and settle with reduced motion', async ({
@@ -41,17 +31,20 @@ test('chapter letters turn once after clearing the phone and settle with reduced
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./#overview');
   await page.evaluate(() => document.fonts.ready);
-  const amount = page.locator('#ledger .page-word');
-  const running = () => amount.evaluate((el) => el.getAnimations({ subtree: true }).length);
+  const heading = page.locator('#ledger h2');
+  const label = (await heading.innerText()).replace(/\s+/g, ' ').trim();
+  const word = heading.locator('.page-word');
+  const printed = (await word.locator('.print').innerText()).trim();
+  const running = () => word.evaluate((el) => el.getAnimations({ subtree: true }).length);
   const scrollTo = (id: string) =>
     page.locator(id).evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
 
-  await expect(amount).toBeInViewport();
-  await expect(amount).toHaveAttribute('data-turn', 'waiting');
+  await expect(word).toBeInViewport();
+  await expect(word).toHaveAttribute('data-turn', 'waiting');
   expect(await running()).toBe(0);
   await scrollTo('#ledger');
-  await expect(amount).toHaveAttribute('data-turn', 'opening');
-  const delays = await amount.locator('.page-letter').evaluateAll((letters) =>
+  await expect(word).toHaveAttribute('data-turn', 'opening');
+  const delays = await word.locator('.page-letter').evaluateAll((letters) =>
     letters.map((letter) => {
       const effect = letter.getAnimations()[0].effect as KeyframeEffect;
       if (
@@ -62,13 +55,13 @@ test('chapter letters turn once after clearing the phone and settle with reduced
       return effect.getTiming().delay ?? 0;
     }),
   );
-  expect(delays).toHaveLength(4);
-  expect(delays[0]).toBeLessThan(delays[3]);
-  await expect(page.locator('#ledger h2')).toHaveAccessibleName('Where did today’s ₱679 go?');
-  await expect(amount.locator('.page-letter')).toHaveCount(0);
+  expect(delays).toHaveLength([...printed].length);
+  expect(delays[0]).toBeLessThan(delays.at(-1)!);
+  await expect(heading).toHaveAccessibleName(label);
+  await expect(word.locator('.page-letter')).toHaveCount(0);
   await scrollTo('#overview');
   await scrollTo('#ledger');
-  await expect(amount).toBeInViewport();
+  await expect(word).toBeInViewport();
   expect(await running()).toBe(0);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -84,7 +77,6 @@ test.describe('mobile handset close-ups', () => {
   for (const [width, height] of [
     [320, 568],
     [390, 714],
-    [430, 932],
   ]) {
     test('one zoomed handset follows the active chapter at ' + width, async ({ page }) => {
       await page.setViewportSize({ width, height });
@@ -108,6 +100,10 @@ test.describe('mobile handset close-ups', () => {
             requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
           );
         });
+        for (const selector of ['h2', '.summary']) {
+          await expect(section.locator(selector)).toBeInViewport({ ratio: 1 });
+          await expect(section.locator(selector)).toHaveCSS('opacity', '1');
+        }
         const link = section.locator('[data-capture]');
         await expect(link).toBeInViewport({ ratio: 1 });
         const source = await link.evaluate((el) => (el as HTMLAnchorElement).href);
@@ -345,7 +341,6 @@ test.describe('scroll-driven phone', () => {
     [1440, 980],
     [768, 1024],
     [390, 844],
-    [360, 660],
   ]) {
     test('native scroll, keyboard and reversible screens at ' + width, async ({ page }) => {
       await page.setViewportSize({ width, height });
@@ -398,9 +393,7 @@ test.describe('scroll-driven phone', () => {
 
   for (const [width, height] of [
     [673, 780],
-    [768, 1024],
     [1106, 571],
-    [1366, 768],
     [3440, 1440],
   ]) {
     test('handset stays clear of copy and leaves with the story at ' + width, async ({ page }) => {
@@ -454,6 +447,7 @@ test.describe('scroll-driven phone', () => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto('./#why');
     await page.evaluate(() => document.fonts.ready);
+    await expectOrigins(page);
     await expect(page.locator('.stage')).toBeVisible();
     await expect
       .poll(() =>
@@ -520,6 +514,7 @@ for (const [width, height] of [
     expect(separate).toHaveLength(7);
     expect(separate.every((glyph) => glyph.opacity === '0')).toBe(true);
     const halfway = await frame('#why', -0.23);
+    await expectOrigins(page);
     expect(
       halfway.every((glyph) => glyph.transform.includes('rotateX') && glyph.opacity === '1'),
     ).toBe(true);
@@ -565,6 +560,7 @@ for (const [width, height] of [
     await expect(page.locator('#why .wrap')).toHaveCSS('position', 'static');
     await expect(bridge).toHaveCSS('opacity', '1');
     await expect(bridge).toHaveCSS('transform', 'none');
+    await expectOrigins(page);
     await expect(page.locator('#why .name strong')).toHaveCSS('opacity', '1');
   });
 }

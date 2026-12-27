@@ -64,12 +64,21 @@ for (const [width, height] of [
 
 test.describe('static capture fallback', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 390, height: 714 } });
-  test('preview is WebP, original PNG remains directly linked', async ({ page }) => {
+  test('the story stays readable and the WebP preview links to the original PNG', async ({
+    page,
+  }) => {
     const requests = new Set<string>();
     page.on('request', (request) => requests.add(request.url()));
     await page.goto('./');
+    await expect(page.locator('#currency')).toHaveText('amount');
+    await expect(page.locator('.headline button')).toBeHidden();
+    await expect(page.locator('#why .bridge')).toHaveCSS('opacity', '1');
+    await expect(page.locator('#features .receipt svg')).toBeVisible();
+    await expect(page.locator('#why .name strong')).toHaveCSS('opacity', '1');
+    await expect(page.locator('.closing .personal')).toHaveCSS('opacity', '1');
     const preview = page.locator('#features [data-preview]');
     const original = await preview.evaluate((a) => (a as HTMLAnchorElement).href);
+    expect(original).toMatch(/split.*png$/);
     const img = preview.locator('img');
     await preview.scrollIntoViewIfNeeded();
     await expect(img).toHaveAttribute('src', /\.webp$/);

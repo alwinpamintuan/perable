@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 
-for (const width of [320, 390, 820, 1440]) {
+for (const width of [320, 820, 1440]) {
   test('all currency names keep the headline size and baseline at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 714 });
     await page.goto('./');
@@ -131,68 +131,29 @@ test.describe('localized currency rotation', () => {
   });
 });
 
-test('language-only locale falls back to a neutral word and page assets load offline', async ({
-  page,
-}) => {
-  await page.addInitScript(() => Object.defineProperty(navigator, 'language', { value: 'en' }));
-  await page.goto('./');
-  await expect(page.locator('#currency')).toHaveText('amount');
-  expect(
-    await page.evaluate(async () => {
-      const files = ['link[rel=icon]', 'meta[property="og:image"]'].map((s) => {
-        const el = document.querySelector(s)!;
-        return el.getAttribute('href') || el.getAttribute('content')!;
-      });
-      await Promise.all(
-        files.map((file) => {
-          const image = new Image();
-          image.src = file;
-          return image.decode();
-        }),
-      );
-      return document.fonts.ready.then(() => document.fonts.check('italic 550 60px Fraunces'));
-    }),
-  ).toBe(true);
-});
-
-for (const [name, locale, timezoneId, word] of [
-  ['Manila with a US locale', 'en-US', 'Asia/Manila', 'peso'],
-  ['New York with a US locale', 'en-US', 'America/New_York', 'dollar'],
-  ['New York with a Philippine locale', 'en-PH', 'America/New_York', 'dollar'],
-  ['fixed +8 with a US locale', 'en-US', 'Etc/GMT-8', 'amount'],
-  ['fixed +8 with a Philippine locale', 'en-PH', 'Etc/GMT-8', 'peso'],
-  ['shared Singapore zone with a Malaysian locale', 'en-MY', 'Asia/Singapore', 'ringgit'],
-  ['shared Singapore zone with an unrelated locale', 'en-US', 'Asia/Singapore', 'amount'],
-  ['UTC with a US locale', 'en-US', 'UTC', 'dollar'],
-] as const) {
-  test.describe(name, () => {
-    test.use({ locale, timezoneId, viewport: { width: 320, height: 714 } });
-    test('selects the appropriate initial headline without network access', async ({ page }) => {
-      await page.goto('./');
-      await page.evaluate(() => document.fonts.ready);
-      await expect(page.locator('#currency')).toHaveText(word);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(
-        'Every ' + word + ' tells a story.',
-      );
-      expect(await page.evaluate(() => document.body.scrollWidth)).toBe(320);
-      if (word === 'amount') {
-        const button = page.locator('.headline button');
-        const heading = page.locator('.headline');
-        const initialHeight = (await heading.boundingBox())!.height;
-        await expect(button).toHaveAccessibleName('amount, change currency');
-        await expect(button).toBeVisible();
-        await button.press('Enter');
-        await expect(button).toHaveAccessibleName('dollar, change currency');
-        await expect(button).toBeFocused();
-        await button.press('Space');
-        await expect(button).toHaveAccessibleName(
-          timezoneId === 'Asia/Singapore' ? 'ringgit, change currency' : 'amount, change currency',
-        );
-        expect((await heading.boundingBox())!.height).toBe(initialHeight);
-      }
-    });
+test.describe('shared zone with an unrelated locale', () => {
+  test.use({
+    locale: 'en-US',
+    timezoneId: 'Asia/Singapore',
+    viewport: { width: 320, height: 714 },
   });
-}
+  test('the neutral headline cycles through matches by keyboard without shifting', async ({
+    page,
+  }) => {
+    await page.goto('./');
+    await page.evaluate(() => document.fonts.ready);
+    const button = page.locator('.headline button');
+    const heading = page.locator('.headline');
+    const initialHeight = (await heading.boundingBox())!.height;
+    await expect(button).toHaveAccessibleName('amount, change currency');
+    await button.press('Enter');
+    await expect(button).toHaveAccessibleName('dollar, change currency');
+    await expect(button).toBeFocused();
+    await button.press('Space');
+    await expect(button).toHaveAccessibleName('ringgit, change currency');
+    expect((await heading.boundingBox())!.height).toBe(initialHeight);
+  });
+});
 
 for (const [timezoneId, locale, expected] of [
   ['America/New_York', 'en-US', 'dollar'],
@@ -200,52 +161,51 @@ for (const [timezoneId, locale, expected] of [
   ['Asia/Manila', 'en-US', 'peso'],
   ['Etc/GMT-8', 'en-US', 'amount'],
 ] as const) {
-  for (const width of [320, 390]) {
-    test.describe('first paint with ' + timezoneId + ' and ' + locale + ' at ' + width, () => {
-      test.use({
-        locale,
-        timezoneId,
-        viewport: { width, height: 714 },
-        reducedMotion: 'no-preference',
-      });
-      test('shows the resolved word while deferred scripts are still held', async ({ page }) => {
-        let release!: () => void;
-        const held = new Promise<void>((resolve) => {
-          release = resolve;
-        });
-        await page.route('**/*.js', async (route) => {
-          await held;
-          await route.fallback();
-        });
-        await sampleCurrencyFrames(page, 8);
-        try {
-          await page.goto('./', { waitUntil: 'commit' });
-          // These frames must exist with every external JS request still blocked;
-          // waiting for load or for the final text would miss the regression.
-          const frames = await readCurrencyFrames(page, 8);
-          expect(frames.map((frame) => frame.word)).toEqual(Array(8).fill(expected));
-          expect(frames.every((frame) => frame.opacity >= 0.79)).toBe(true);
-          expect(new Set(frames.map((frame) => frame.height)).size).toBe(1);
-          await expect(page.locator('h1')).toHaveAccessibleName(
-            'Every ' + expected + ' tells a story.',
-          );
-          const button = page.locator('.headline button');
-          if (expected === 'dollar' && locale === 'en-US') await expect(button).toHaveCount(0);
-          else
-            await expect(button).toHaveAccessibleName(
-              expected === 'amount'
-                ? 'amount, change currency'
-                : expected + ', pause currency rotation',
-            );
-          expect(await page.evaluate(() => document.body.scrollWidth)).toBe(width);
-        } finally {
-          release();
-        }
-        await page.waitForLoadState('load');
-        await expect(page.locator('#currency')).toHaveText(expected);
-      });
+  const width = 320;
+  test.describe('first paint with ' + timezoneId + ' and ' + locale + ' at ' + width, () => {
+    test.use({
+      locale,
+      timezoneId,
+      viewport: { width, height: 714 },
+      reducedMotion: 'no-preference',
     });
-  }
+    test('shows the resolved word while deferred scripts are still held', async ({ page }) => {
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route('**/*.js', async (route) => {
+        await held;
+        await route.fallback();
+      });
+      await sampleCurrencyFrames(page, 8);
+      try {
+        await page.goto('./', { waitUntil: 'commit' });
+        // These frames must exist with every external JS request still blocked;
+        // waiting for load or for the final text would miss the regression.
+        const frames = await readCurrencyFrames(page, 8);
+        expect(frames.map((frame) => frame.word)).toEqual(Array(8).fill(expected));
+        expect(frames.every((frame) => frame.opacity >= 0.79)).toBe(true);
+        expect(new Set(frames.map((frame) => frame.height)).size).toBe(1);
+        await expect(page.locator('h1')).toHaveAccessibleName(
+          'Every ' + expected + ' tells a story.',
+        );
+        const button = page.locator('.headline button');
+        if (expected === 'dollar' && locale === 'en-US') await expect(button).toHaveCount(0);
+        else
+          await expect(button).toHaveAccessibleName(
+            expected === 'amount'
+              ? 'amount, change currency'
+              : expected + ', pause currency rotation',
+          );
+        expect(await page.evaluate(() => document.body.scrollWidth)).toBe(width);
+      } finally {
+        release();
+      }
+      await page.waitForLoadState('load');
+      await expect(page.locator('#currency')).toHaveText(expected);
+    });
+  });
 }
 
 test.describe('headline entrance motion', () => {

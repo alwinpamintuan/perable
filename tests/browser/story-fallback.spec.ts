@@ -108,38 +108,6 @@ test.describe('geometry fallback restores the chart and stage state', () => {
   });
 });
 
-for (const [width, height] of [
-  [390, 844],
-  [1440, 980],
-]) {
-  test.describe('readable Why and chapter copy at ' + width, () => {
-    test.use({ viewport: { width, height }, reducedMotion: 'no-preference' });
-    test('The word origins stay readable throughout the reveal and on a direct jump', async ({
-      page,
-    }) => {
-      await page.goto('./');
-      await expect(page.locator('.stage')).toBeVisible();
-      const paragraphs = page.locator('.why .origins p');
-      await expect(paragraphs).toHaveCount(2);
-      const opacity = () =>
-        paragraphs.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).opacity));
-      expect(await opacity()).toEqual(Array(await paragraphs.count()).fill('1'));
-      await page.locator('#why').evaluate(async (el) => {
-        scrollBy({ top: el.getBoundingClientRect().top - innerHeight * 0.35, behavior: 'instant' });
-        await new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        );
-      });
-      expect(await opacity()).toEqual(Array(await paragraphs.count()).fill('1'));
-      await page.goto('./#why');
-      expect(await opacity()).toEqual(Array(await paragraphs.count()).fill('1'));
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await expectStaticStory(page);
-      expect(await opacity()).toEqual(Array(await paragraphs.count()).fill('1'));
-    });
-  });
-}
-
 test.describe('native screenshot navigation survives an unavailable lightbox', () => {
   test.use({ viewport: { width: 390, height: 714 }, reducedMotion: 'reduce' });
   test('throwing showModal leaves the native screenshot link usable', async ({ page }) => {
