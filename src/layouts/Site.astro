@@ -2,11 +2,12 @@
 import '../styles/base.css';
 import SiteNav from '../components/SiteNav.astro';
 import { brand } from '../data/brand';
+import { neutralWord } from '../scripts/currency';
 
 const canonical = new URL(import.meta.env.BASE_URL, Astro.site);
 import inter from '@fontsource-variable/inter/files/inter-latin-standard-normal.woff2?url';
 import fraunces from '@fontsource-variable/fraunces/files/fraunces-latin-standard-italic.woff2?url';
-const title = 'Perable — Every peso tells a story.';
+const title = 'Perable — Every ' + neutralWord + ' tells a story.';
 const description =
   'See spending patterns, split purchases, and track bills with Perable, a private offline money tracker for Android. No sign-up required.';
 ---

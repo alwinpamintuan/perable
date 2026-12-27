@@ -1,22 +1,31 @@
 ---
 import { byRegion, units } from '../data/currencies';
+import { neutralWord } from '../scripts/currency';
 ---
 
 <h1 class="headline" data-regions={JSON.stringify(byRegion)} data-units={JSON.stringify(units)}>
-  Every <span id="currency">peso</span>
+  Every <span id="currency">{neutralWord}</span>
   <em>tells a story.</em>
 </h1>
 
 <script>
+  import { neutralWord, startingCurrency } from '../scripts/currency';
+
   const heading = document.querySelector<HTMLHeadingElement>('.headline')!;
   const word = document.getElementById('currency')!;
   const regions: Record<string, string> = JSON.parse(heading.dataset.regions!);
   const units: string[] = JSON.parse(heading.dataset.units!);
-  const region = new Intl.Locale(navigator.language).region;
-  const first = regions[region ?? ''] ?? 'peso';
-  const order = [first, ...units.filter((name) => name !== first)];
+  const instant = new Date();
+  const first = startingCurrency(
+    regions,
+    navigator.language,
+    new Intl.DateTimeFormat().resolvedOptions().timeZone,
+    instant,
+    -instant.getTimezoneOffset(),
+  );
+  const order = first === neutralWord ? units : [first, ...units.filter((name) => name !== first)];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let index = 0;
+  let index = first === neutralWord ? -1 : 0;
   let reveal: Animation | undefined;
   reduced.addEventListener('change', () => reveal?.cancel());
 
@@ -29,7 +38,10 @@ import { byRegion, units } from '../data/currencies';
 
   function show(name: string) {
     word.textContent = name;
-    button.setAttribute('aria-label', name + ', change currency');
+    button.setAttribute(
+      'aria-label',
+      name === neutralWord ? name + ', choose a currency' : name + ', change currency',
+    );
     heading.setAttribute('aria-label', 'Every ' + name + ' tells a story.');
   }
 

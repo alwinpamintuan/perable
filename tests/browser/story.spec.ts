@@ -23,7 +23,7 @@ test.describe('without scripting', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 390, height: 714 } });
   test('static story and screenshot links still work', async ({ page }) => {
     await page.goto('./');
-    await expect(page.locator('#currency')).toHaveText('peso');
+    await expect(page.locator('#currency')).toHaveText('amount');
     await expect(page.locator('.headline button')).toBeHidden();
     await page.locator('#features [data-preview]').click();
     await expect(page).toHaveURL(/split.*png$/);
