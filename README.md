@@ -28,14 +28,16 @@ npx playwright install chromium --only-shell
 npm run verify
 ```
 
-| Command             | Purpose                                                        |
-| ------------------- | -------------------------------------------------------------- |
-| `npm run format`    | Format Astro, TypeScript, styles, workflows, and Markdown.     |
-| `npm run check`     | Run Astro and TypeScript diagnostics.                          |
-| `npm run test:unit` | Check currency data and reversible phone transitions.          |
-| `npm run build`     | Generate the static site in `dist/`.                           |
-| `npm test`          | Test the most recent build in Chromium. Rebuild after editing. |
-| `npm run preview`   | Serve the production build locally.                            |
+| Command                | Purpose                                                         |
+| ---------------------- | --------------------------------------------------------------- |
+| `npm run format`       | Format Astro, TypeScript, styles, workflows, and Markdown.      |
+| `npm run check`        | Run Astro and TypeScript diagnostics.                           |
+| `npm run test:unit`    | Check currency selection, phone transitions, and image loading. |
+| `npm run verify:build` | Check formatting, types, previews, and unit tests, then build.  |
+| `npm run verify`       | Run `verify:build` followed by the Chromium suite.              |
+| `npm run build`        | Generate the static site in `dist/`.                            |
+| `npm test`             | Test the most recent build in Chromium. Rebuild after editing.  |
+| `npm run preview`      | Serve the production build locally.                             |
 
 The browser tests map the production URL to `dist/` and reject unexpected network requests. The full suite runs in Chromium. The separate Firefox and WebKit smoke suite checks first-paint currency, native navigation, screenshot dialogs, scroll/masking and static fallback at mobile CSS viewports. Run `npx playwright install firefox webkit` and `npm run test:smoke` after the build; GitHub CI requires both engines before publishing. These are desktop-engine simulations, not physical iOS browser or toolbar tests. They cover keyboard and dialog behavior, responsive layouts, accessibility, reduced motion, currency selection, and asset URLs. Set `SITE_BROWSER` to an existing compatible Chromium executable if needed.
 
@@ -61,7 +63,9 @@ The checked-in [territory data](src/data/time-zones.json) is generated from publ
 
 ## Deploy
 
-[GitHub Actions](.github/workflows/pages.yml) runs `npm run verify` for pull requests and pushes to `main`. Only a successful run on `main` uploads the tested `dist/` directory. A separate deployment job holds Pages write and OIDC permissions. No personal access token is required.
+[GitHub Actions](.github/workflows/pages.yml) runs `npm run verify:build` alongside Playwright setup. The browser cache key includes the Linux distribution and release, runner architecture, and Playwright version. Each runner still installs the required system libraries.
+
+Once both steps finish, Chromium and the Firefox/WebKit smoke suite run in parallel against the same `dist/` directory. Each suite uses a separate results directory because Playwright clears it at startup. Both suites must pass before a run on `main` can upload the site. A separate deployment job holds Pages write and OIDC permissions. No personal access token is required.
 
 Use **Actions → Verify and deploy → Run workflow** on `main` to republish. To roll back, revert the offending change on `main` and let the same checks run. Verify the [live page](https://alwinpamintuan.github.io/perable/) and the [share image](https://alwinpamintuan.github.io/perable/share.jpg) after deployment.
 
