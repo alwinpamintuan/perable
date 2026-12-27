@@ -1,8 +1,9 @@
 ---
 import { Image } from 'astro:assets';
 import phone from '../assets/phone.png';
-import overview from '../assets/screens/overview.png';
+import { storyCaptures } from '../data/story-captures';
 import Headline from './Headline.astro';
+const overview = storyCaptures.overview.display;
 ---
 
 <section class="hero" data-scene="hero">

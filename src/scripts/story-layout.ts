@@ -67,7 +67,7 @@ export function measureStoryLayout(
   const width = Math.min(424, height * 0.347, storyWidth * 0.295);
   const overviewIndex = scenes.indexOf(chartScene);
 
-  const stops = scenes.map(({ id, policy, section, wrap, words, link }): StoryStop => {
+  const stops = scenes.map(({ id, policy, section, wrap, words, link, renderSrc }): StoryStop => {
     const content = wrap.getBoundingClientRect();
     const top = content.top + scrollY;
     const left = section.classList.contains('reverse');
@@ -77,7 +77,7 @@ export function measureStoryLayout(
       id,
       policy,
       link,
-      src: link?.href ?? overview,
+      src: renderSrc ?? overview,
       at: top + (content.height - height) / 2,
       x: content.left + content.width * (isChart ? 0.5 : left ? 0.26 : 0.74),
       y: height * (isChart ? 0.655 : 0.5),

@@ -2,14 +2,15 @@
 import Capture from './Capture.astro';
 import Trend from './Trend.astro';
 import { scenePolicy, type ChapterId } from '../data/story-scenes';
+import { storyCaptures } from '../data/story-captures';
 interface Props {
   id: ChapterId;
-  image: ImageMetadata;
   alt: string;
   label: string;
   reverse?: boolean;
 }
-const { id, image, alt, label, reverse } = Astro.props;
+const { id, alt, label, reverse } = Astro.props;
+const capture = storyCaptures[id];
 ---
 
 <section class:list={['scene', { reverse }]} id={id} data-scene={id}>
@@ -24,7 +25,8 @@ const { id, image, alt, label, reverse } = Astro.props;
         <slot />
       </p>
       <a
-        href={image.src}
+        href={capture.original.src}
+        data-render-src={capture.display.src}
         data-capture={label.charAt(0).toUpperCase() + label.slice(1)}
         data-alt={alt}
       >
@@ -42,7 +44,7 @@ const { id, image, alt, label, reverse } = Astro.props;
         </svg>
       </a>
     </div>
-    <Capture image={image} alt={alt} />
+    <Capture capture={capture} alt={alt} />
   </div>
 </section>
 

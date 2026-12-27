@@ -178,7 +178,7 @@ test.describe('mobile handset close-ups', () => {
     await expect(privacy).toHaveCSS('opacity', '1');
     await move(0.65);
     await expect(unmasked).toHaveCSS('opacity', '1');
-    await expect(unmasked).toHaveCSS('background-image', /ledger.*png/);
+    await expect(unmasked).toHaveCSS('background-image', /ledger.*webp/);
     await move(1);
     await expect(unmasked).toHaveCSS('opacity', '0');
     await expect(privacy).toHaveCSS('opacity', '1');
@@ -306,7 +306,9 @@ test.describe('scroll-driven phone', () => {
           return Math.round(y);
         });
         const link = page.locator(selector + ' [data-capture]');
-        const expected = await link.evaluate((el) => (el as HTMLAnchorElement).href);
+        const expected = await link.evaluate(
+          (el) => new URL((el as HTMLAnchorElement).dataset.renderSrc!, document.baseURI).href,
+        );
         await expect
           .poll(() =>
             page.locator('.rig .glass-face img').evaluateAll((images) => {
