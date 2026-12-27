@@ -7,6 +7,7 @@ export interface SceneElements {
   wrap: HTMLElement;
   words: HTMLElement | null;
   link: HTMLAnchorElement | null;
+  renderSrc: string | null;
 }
 
 interface CopyElements {
@@ -45,13 +46,25 @@ export function readStoryDOM(story: HTMLElement) {
     const words = policy.role === 'hero' ? null : required<HTMLElement>(section, '.words');
     const chapter = policy.role !== 'hero' && policy.role !== 'name';
     const link = chapter ? required<HTMLAnchorElement>(section, 'a[data-capture]') : null;
+    let renderSrc: string | null = null;
     if (chapter) {
       const preview = required<HTMLAnchorElement>(section, 'a[data-preview]');
-      if (!link?.getAttribute('href') || preview.href !== link.href) {
-        throw new Error('Story capture and preview must point to the same image: ' + id);
+      const image = required<HTMLImageElement>(preview, 'img');
+      if (!link?.getAttribute('href') || !link.dataset.renderSrc) {
+        throw new Error('Missing story capture or display preview: ' + id);
       }
+      const url = new URL(link.dataset.renderSrc, document.baseURI);
+      if (
+        preview.href !== link.href ||
+        url.href !== image.src ||
+        url.origin !== location.origin ||
+        new URL(link.href).origin !== location.origin
+      ) {
+        throw new Error('Story capture link and display preview do not match: ' + id);
+      }
+      renderSrc = url.href;
     }
-    return { id, policy, section, wrap, words, link };
+    return { id, policy, section, wrap, words, link, renderSrc };
   });
   const chapterScenes = scenes.filter((scene) => scene.link !== null);
   const copy = chapterScenes.map((scene) => {
@@ -59,8 +72,11 @@ export function readStoryDOM(story: HTMLElement) {
     return copyElements(scene.words);
   });
   const chartScene = scenes.find((scene) => scene.policy.role === 'chart');
-  const ledger = scenes.find((scene) => scene.id === 'ledger')?.link;
-  if (!chartScene?.words || !ledger) throw new Error('Missing chart or Ledger dependency');
+  const ledgerScene = scenes.find((scene) => scene.id === 'ledger');
+  const ledger = ledgerScene?.link;
+  const ledgerDisplay = ledgerScene?.renderSrc;
+  if (!chartScene?.words || !ledger || !ledgerDisplay)
+    throw new Error('Missing chart or Ledger dependency');
 
   const planes = [...phone.querySelectorAll<HTMLImageElement>('img[data-screen-plane]')];
   if (planes.length !== 2 || !planes[0].getAttribute('src')) {
@@ -88,6 +104,7 @@ export function readStoryDOM(story: HTMLElement) {
     upcoming: select('.upcoming'),
     openLedger: select('.open-ledger'),
     ledger,
+    ledgerDisplay,
     paper: select('.paper'),
     roll: select('.hero figure'),
     chart,

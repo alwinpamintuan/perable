@@ -16,7 +16,10 @@
     "check": "astro check",
     "test:unit": "node --test tests/unit/*.test.ts",
     "test": "playwright test",
-    "verify": "npm run format:check && npm run check && npm run test:unit && npm run build && npm test"
+    "verify": "npm run format:check && npm run check && npm run captures:check && npm run test:unit && npm run build && npm test",
+    "captures:refresh": "node scripts/update-capture-previews.mjs",
+    "captures:check": "node scripts/update-capture-previews.mjs --check",
+    "captures:reproduce": "node scripts/update-capture-previews.mjs --reproduce"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "6.0.0",
@@ -34,6 +37,7 @@
     "cldr-numbers-full": "49.1.0",
     "prettier": "3.10.3",
     "prettier-plugin-astro": "1.1.2",
+    "sharp": "0.35.6",
     "typescript": "^5.9.3"
   },
   "description": "Static product site for Perable, a local-first finance tracker.",

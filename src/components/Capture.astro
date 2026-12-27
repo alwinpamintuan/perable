@@ -1,15 +1,16 @@
 ---
 import Handset from './Handset.astro';
+import type { StoryCapture } from '../data/story-captures';
 interface Props {
-  image: ImageMetadata;
+  capture: StoryCapture;
   alt: string;
 }
-const { image, alt } = Astro.props;
+const { capture, alt } = Astro.props;
 ---
 
-<a class="still" href={image.src} tabindex="-1" aria-hidden="true" data-preview>
+<a class="still" href={capture.original.src} tabindex="-1" aria-hidden="true" data-preview>
   <div class="model">
-    <Handset image={image} alt={alt} />
+    <Handset image={capture.display} alt={alt} />
   </div>
 </a>
 

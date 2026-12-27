@@ -2,7 +2,8 @@
 import Handset from './Handset.astro';
 import { Image } from 'astro:assets';
 import artwork from '../assets/phone.png';
-import overview from '../assets/screens/overview.png';
+import { storyCaptures } from '../data/story-captures';
+const overview = storyCaptures.overview.display;
 ---
 
 <div class="stage" aria-hidden="true">

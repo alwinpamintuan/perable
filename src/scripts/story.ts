@@ -39,6 +39,7 @@ export function mountStory() {
     upcoming,
     openLedger,
     ledger,
+    ledgerDisplay,
     paper,
     roll,
     chart,
@@ -255,7 +256,7 @@ export function mountStory() {
       blend >= 0.5 &&
       transition.progress < 0.75;
     if (beforeMask && !openLedger.style.backgroundImage)
-      openLedger.style.backgroundImage = `url("${ledger.href}")`;
+      openLedger.style.backgroundImage = `url("${ledgerDisplay}")`;
     openLedger.style.opacity = beforeMask ? '1' : '0';
     const current = beforeMask ? ledger : (blend < 0.5 ? from : to).link;
     active = visibility > 0.5 ? current : null;

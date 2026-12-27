@@ -6,15 +6,7 @@ import Site from '../layouts/Site.astro';
 import Hero from '../components/Hero.astro';
 import Chapter from '../components/Chapter.astro';
 import Phone from '../components/Phone.astro';
-import overview from '../assets/screens/overview.png';
 import Lightbox from '../components/Lightbox.astro';
-import split from '../assets/screens/split.png';
-import people from '../assets/screens/people.png';
-import ledger from '../assets/screens/ledger.png';
-import accounts from '../assets/screens/accounts.png';
-import books from '../assets/screens/books.png';
-import hidden from '../assets/screens/hidden.png';
-import forecast from '../assets/screens/forecast.png';
 ---
 
 <Site>
@@ -24,7 +16,6 @@ import forecast from '../assets/screens/forecast.png';
     <WhyPerable />
     <Chapter
       id="features"
-      image={split}
       label="split purchase"
       alt="The ₱900 payment split equally between you, Sam and Alex."
     >
@@ -48,7 +39,6 @@ import forecast from '../assets/screens/forecast.png';
     </Chapter>
     <Chapter
       id="balances"
-      image={people}
       label="shared balances"
       alt="Owed to me ₱600. Sam and Alex each owe ₱300."
     >
@@ -65,7 +55,6 @@ import forecast from '../assets/screens/forecast.png';
     </Chapter>
     <Chapter
       id="overview"
-      image={overview}
       label="Overview"
       alt="In the fictional Manila book, net worth rises with ₱38,500 in 13th month pay on December 6 and ₱19,500 in midmonth pay on December 15."
     >
@@ -85,7 +74,6 @@ import forecast from '../assets/screens/forecast.png';
     </Chapter>
     <Chapter
       id="ledger"
-      image={ledger}
       label="Ledger"
       reverse
       alt="December Ledger. Today’s ₱679 includes a ₱279 Grab ride, ₱315 for chicken inasal and ₱85 for the train home."
@@ -106,7 +94,6 @@ import forecast from '../assets/screens/forecast.png';
     </Chapter>
     <Chapter
       id="accounts"
-      image={accounts}
       label="Accounts"
       alt="Accounts grouped by type with assets, liabilities and net worth."
     >
@@ -128,7 +115,6 @@ import forecast from '../assets/screens/forecast.png';
     </Chapter>
     <Chapter
       id="bills"
-      image={forecast}
       label="bills and commitments"
       alt="Estimated cash after bills on December 31, with ₱550 left to pay on a phone plan."
     >
@@ -150,7 +136,6 @@ import forecast from '../assets/screens/forecast.png';
     </Chapter>
     <Chapter
       id="books"
-      image={books}
       label="Books"
       reverse
       alt="The Books switcher with a household book, a protected book and Studio."
@@ -174,7 +159,6 @@ import forecast from '../assets/screens/forecast.png';
     </Chapter>
     <Chapter
       id="privacy"
-      image={hidden}
       label="concealed Ledger"
       reverse
       alt="Ledger with all amounts hidden while categories and account names remain visible."
