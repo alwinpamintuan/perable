@@ -3,6 +3,7 @@ import '../styles/base.css';
 import SiteNav from '../components/SiteNav.astro';
 import { brand } from '../data/brand';
 import { neutralWord } from '../scripts/currency';
+import { headlineBootstrap } from '../scripts/headline';
 
 const canonical = new URL(import.meta.env.BASE_URL, Astro.site);
 import inter from '@fontsource-variable/inter/files/inter-latin-standard-normal.woff2?url';
@@ -17,6 +18,7 @@ const description =
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline set:html={headlineBootstrap}></script>
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#070708" />
