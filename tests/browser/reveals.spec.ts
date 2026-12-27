@@ -2,8 +2,10 @@ import { test, expect } from './fixture';
 
 for (const [width, height] of [
   [320, 568],
+  [373, 541],
   [390, 844],
   [768, 1024],
+  [1106, 571],
   [1440, 900],
 ]) {
   test('the lunch split, paydays and receipt reverse with scroll at ' + width, async ({ page }) => {
@@ -96,11 +98,21 @@ for (const [width, height] of [
   });
 }
 
-test('a short desktop can jump directly to both paydays', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 650 });
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('./#overview');
-  await expect(page.locator('.story')).toHaveClass(/moving/);
-  await expect(page.locator('#overview h2')).toBeInViewport({ ratio: 1 });
-  await expect(page.locator('.panorama .payday').last()).toHaveCSS('opacity', '1');
-});
+for (const [width, height] of [
+  [1440, 540],
+  [1106, 571],
+  [1280, 650],
+]) {
+  test('a short desktop can jump directly to both paydays at ' + height, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('./#overview');
+    await expect(page.locator('.story')).toHaveClass(/moving/);
+    await expect(page.locator('.panorama .payday').last()).toHaveCSS('opacity', '1');
+    const words = page.locator('#overview .words');
+    await expect(words).toBeInViewport({ ratio: 1 });
+    const copy = (await words.boundingBox())!;
+    const phone = (await page.locator('.rig').boundingBox())!;
+    expect(copy.y + copy.height).toBeLessThan(phone.y - 8);
+  });
+}

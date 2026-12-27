@@ -399,6 +399,7 @@ test.describe('scroll-driven phone', () => {
   for (const [width, height] of [
     [673, 780],
     [768, 1024],
+    [1106, 571],
     [1366, 768],
     [3440, 1440],
   ]) {
@@ -484,9 +485,14 @@ test.describe('scroll-driven phone', () => {
   });
 });
 
-for (const width of [390, 1440]) {
+for (const [width, height] of [
+  [373, 541],
+  [390, 844],
+  [1106, 571],
+  [1440, 844],
+]) {
   test('the name and lesson follow the scroll in both directions at ' + width, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
+    await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('./');
     await page.evaluate(() => document.fonts.ready);
@@ -534,7 +540,8 @@ for (const width of [390, 1440]) {
     expect(await position()).toBeCloseTo(pinned, 0);
     await expect(page.locator('#why .name strong')).toHaveCSS('opacity', '1');
     await frame('#why', -0.55);
-    expect(await position()).toBeLessThan(pinned - 50);
+    // The 46svh hold has released by 55svh, so the heading moves up by 9svh.
+    expect(Math.abs(pinned - (await position()) - height * 0.09)).toBeLessThan(2);
     await frame('#why', -0.39);
     expect(await ink()).toEqual(partiallyOpen);
     await frame('#why', -0.34);

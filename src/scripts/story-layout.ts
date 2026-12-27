@@ -31,8 +31,11 @@ export function measureStoryLayout(
   zoomed: boolean,
 ): StoryLayout | null {
   const { story, stage, rig, roll, scenes, copy, ending, chartScene, overview } = dom;
-  roll.style.transform = '';
+  // Measure the 100svh stage in layout. WebKit can report its previous height
+  // after a resize while the static fallback keeps it at display: none.
   const height = stage.offsetHeight;
+  if (height < 540) return null;
+  roll.style.transform = '';
   const viewportHeight = innerHeight;
   const storyWidth = story.clientWidth;
   if (![height, viewportHeight, storyWidth].every((value) => Number.isFinite(value) && value > 0))

@@ -68,6 +68,25 @@
 .moving #overview .words {
   max-width: 76%;
 }
+/* Keep the overview heading and link above the centered phone on short desktops. */
+@media (min-width: 50.01rem) and (height < 650px) {
+  .moving #overview .wrap {
+    padding-bottom: 60svh;
+  }
+  .moving #overview .words {
+    max-width: 95%;
+    --section-size: clamp(1.875rem, 6.25svh, 2.5rem);
+    --body-size: 1rem;
+    --control-size: 1rem;
+  }
+  .moving #overview .summary {
+    max-width: 54ch;
+    margin-top: 0.625rem;
+  }
+  .moving #overview .words a {
+    margin-top: 0.25rem;
+  }
+}
 .moving .scene:not(.reverse) + .reverse,
 .moving .reverse + .scene:not(.reverse) {
   margin-top: 20svh;

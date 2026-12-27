@@ -30,7 +30,6 @@ export function mountStory() {
 
   const {
     story,
-    stage,
     rig,
     phone,
     glass,
@@ -117,10 +116,7 @@ export function mountStory() {
       const mobile = narrow.matches;
       const zoomed = compact.matches;
       const font = parseFloat(getComputedStyle(document.documentElement).fontSize);
-      // Use the small viewport so collapsing browser chrome can't switch the
-      // layout while someone is reading on a phone.
-      const smallHeight = parseFloat(getComputedStyle(stage).height);
-      const enabled = motion.matches && font <= 18 && smallHeight >= (zoomed ? 560 : 650);
+      const enabled = motion.matches && font <= 18;
       if (!enabled) {
         disableMotion();
         return;

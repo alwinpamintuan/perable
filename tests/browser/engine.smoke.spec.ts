@@ -264,11 +264,15 @@ test.describe('motion and static safety', () => {
 });
 
 test.describe('short viewport', () => {
-  test.use({ viewport: { width: 320, height: 540 }, reducedMotion: 'no-preference' });
-  test('short mobile view keeps native inline captures', async ({ page }) => {
+  test.use({ viewport: { width: 320, height: 539 }, reducedMotion: 'no-preference' });
+  test('short mobile view restores motion when the phone fits', async ({ page }) => {
     await page.goto('./');
     await expect(page.locator('.stage')).toBeHidden();
     await expect(page.locator('#features [data-preview]')).toBeVisible();
+    await noHorizontalOverflow(page);
+    await page.setViewportSize({ width: 320, height: 540 });
+    await expect(page.locator('.stage')).toBeVisible();
+    await expect(page.locator('#why .wrap')).toHaveCSS('position', 'sticky');
     await noHorizontalOverflow(page);
   });
 });
